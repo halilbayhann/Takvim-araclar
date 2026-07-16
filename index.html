@@ -402,6 +402,16 @@ let NOTLAR = {};
 try{ NOTLAR = JSON.parse(localStorage.getItem("takvim_notlar")||"{}"); }catch(e){ NOTLAR = {}; }
 function saveNotes(){ localStorage.setItem("takvim_notlar", JSON.stringify(NOTLAR)); }
 
+// ====== NOT ŞİFRESİ ======
+const NOTE_PASSWORD = "batman2026"; // istediğin gibi değiştirebilirsin
+function checkNotePassword(){
+  const p = prompt("Not eklemek/silmek için parola girin:");
+  if(p===null) return false;
+  if(p!==NOTE_PASSWORD){ alert("Parola yanlış."); return false; }
+  return true;
+}
+// ==========================
+
 let selectedNoteIdx = -1;
 let currentNoteDateKey = "";
 
@@ -565,6 +575,7 @@ function fillNoteList(){
   });
 }
 document.getElementById("btnNoteAdd").addEventListener("click", ()=>{
+  if(!checkNotePassword()) return;
   const text = document.getElementById("noteText").value.trim();
   if(!text){ alert("Not metni boş olamaz."); return; }
   let hourStr = document.getElementById("noteHour").value.trim();
@@ -591,6 +602,7 @@ document.getElementById("btnNoteAdd").addEventListener("click", ()=>{
   redrawCalendar();
 });
 document.getElementById("btnNoteDel").addEventListener("click", ()=>{
+  if(!checkNotePassword()) return;
   if(selectedNoteIdx<0){ alert("Önce listeden bir not seçin."); return; }
   const arr = NOTLAR[currentNoteDateKey];
   arr.splice(selectedNoteIdx,1);
