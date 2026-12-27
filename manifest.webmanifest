@@ -1,7 +1,7 @@
 {
   "name": "Takvim ve Araçlar",
   "short_name": "Takvim",
-  "description": "Batman için namaz vakitli günlük takvim, gün notları ve hesaplama araçları.",
+  "description": "Batman için namaz vakitli günlük takvim, şifrenizle her cihazda açılan gün notları ve hesaplama araçları.",
   "lang": "tr",
   "id": "./",
   "start_url": "./",

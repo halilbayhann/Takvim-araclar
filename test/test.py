@@ -1,10 +1,11 @@
 """Sayfayı başsız Edge'de açıp dener. Kullanım: python test/test.py [ekran-görüntüsü-klasörü]
-Bölümler: islev, masaustu, telefon. BOLUM=islev ile yalnız biri denenir.
-Yalnız standart kütüphane kullanır. Not parolası gereken adımlar için NOT_PAROLASI ortam değişkeni verilebilir."""
-import base64, json, os, sys, tempfile, time
+Bölümler: islev, notlar, masaustu, telefon. BOLUM=islev ile yalnız biri denenir.
+Yalnız standart kütüphane kullanır. Notlar sahte bir sunucuya yazılır, gerçek buluta dokunulmaz."""
+import base64, hashlib, json, os, sys, tempfile, time
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 from cdp import Tarayici
+from sahte_bulut import SahteBulut
 
 KOK = Path(__file__).resolve().parent.parent
 URL = os.environ.get("ADRES") or (KOK / "index.html").as_uri()
@@ -20,15 +21,29 @@ def esit(ad, bulunan, beklenen):
         print("HATA", ad, "\n   bulunan :", repr(bulunan), "\n   beklenen:", repr(beklenen))
 
 
+bulut = SahteBulut()
 bas = time.time()
 t = Tarayici(tempfile.mkdtemp(prefix="takvim-test-"))
+
+
+ACIK = []
+
+
+def sekmeleri_kapat():
+    """Açık kalan sekmeler çalışmayı sürdürüp sonraki denemeleri yavaşlatır."""
+    while ACIK:
+        try: ACIK.pop().s.call("Page.close")
+        except Exception: pass
 
 
 class Sayfa:
     """Saati sabitlenmiş (oradan akmaya devam eden) yeni sekme."""
 
-    def __init__(s, an, en=1366, boy=680, tema="light", oncesi=""):
-        s.s = t.sekme_ac()
+    def __init__(s, an, en=1366, boy=680, tema="light", oncesi="", baglam=None):
+        """baglam: None ise ortak profil, "yeni" ise ayrı bir tarayıcı, değilse önceki sayfanın tarayıcısı."""
+        s.baglam = None; ACIK.append(s)
+        if baglam: s.s, s.baglam = t.ayri_sekme(None if baglam == "yeni" else baglam)
+        else: s.s = t.sekme_ac()
         s.s.call("Page.enable"); s.s.call("Runtime.enable")
         s.s.call("Emulation.setTimezoneOverride", {"timezoneId": "Europe/Istanbul"})
         s.s.call("Emulation.setDeviceMetricsOverride", {"width": en, "height": boy, "deviceScaleFactor": 1, "mobile": en < 600})
@@ -36,7 +51,9 @@ class Sayfa:
         s.s.call("Page.addScriptToEvaluateOnNewDocument", {"source": """
           window.__hata=[];addEventListener('error',e=>__hata.push(e.message));addEventListener('unhandledrejection',e=>__hata.push(String(e.reason)));
           (()=>{const G=Date;let fark=new G(%s).getTime()-G.now();window.__git=x=>{fark=new G(x).getTime()-G.now()};
-          window.Date=class extends G{constructor(...a){a.length?super(...a):super(G.now()+fark)}static now(){return G.now()+fark}}})();%s""" % (json.dumps(an), oncesi)})
+          window.Date=class extends G{constructor(...a){a.length?super(...a):super(G.now()+fark)}static now(){return G.now()+fark}}})();
+          (()=>{const s=crypto.subtle,d=s.deriveBits.bind(s);s.deriveBits=(a,...k)=>d(window.__tam?a:{...a,iterations:1000},...k)})();  // denemeler hızlansın; gerçek tur sayısı ayrıca sınanır
+          (()=>{const f=window.fetch;window.fetch=(u,a)=>f(String(u).replace(/^https:\\/\\/[a-z]+\\.supabase\\.co/,%s),a)})();%s""" % (json.dumps(an), json.dumps(bulut.adres), oncesi)})
         s.git(URL)
 
     def git(s, url):
@@ -127,26 +144,76 @@ def islev():
     esit("sayaç saklanır", p.js("JSON.parse(localStorage.takvim_sayac).ad"), "Çay")
     p.js("__git(Date.now()+300000);tik()"); esit("süre doldu", [p.metin(".alarm span"), p.js("document.title")], ["Süre doldu: Çay", "Uyarı: Süre doldu: Çay"])
     p.js("document.querySelector('.alarm button').click()"); esit("başlık döner", p.js("document.title"), "Takvim ve Araçlar")
-    # --- notlar: eski kayıt biçimi, parola, alarm
-    e = Sayfa("2026-12-27T09:59:30", oncesi="if(!localStorage.__k){localStorage.__k=1;localStorage.takvim_notlar=JSON.stringify({'2026-12-27':[{text:'Eski not',time:'10:00',rung:false},{text:'Saatsiz',time:'',rung:false}]})}")
-    esit("eski notlar", e.js("[...document.querySelectorAll('#notListe p')].map(x=>x.innerText)"), ["Eski not", "Saatsiz"])
-    esit("not noktası", e.js("document.querySelector('[data-gun=\"2026-12-27\"]').classList.contains('notlu')"), True)
-    e.js("__git('2026-12-27T10:20:00');tik()"); esit("geciken alarm", [e.metin(".alarm span"), e.js("NOTLAR['2026-12-27'][0].rung")], ["10:00 Eski not", True])
-    e.js("document.querySelector('.alarm button').click();$('notMetin').value='Yeni <i>not</i>';$('notSaat').value='23:15';$('notForm').requestSubmit()"); e.bekle("$('parolaKutu').open")
-    esit("parola sorulur", e.js("$('parolaKutu').open"), True)
-    e.js("$('parola').value='yanlis';$('parolaForm').requestSubmit()"); e.bekle("$('parolaHata').textContent"); esit("yanlış parola", [e.metin("#parolaHata"), e.js("NOTLAR['2026-12-27'].length")], ["Parola yanlış.", 2])
-    if os.environ.get("NOT_PAROLASI"):
-        e.js("$('parola').value=%s;$('parolaForm').requestSubmit()" % json.dumps(os.environ["NOT_PAROLASI"])); e.bekle("NOTLAR['2026-12-27'].length===3")
-        esit("not eklendi", e.js("JSON.parse(localStorage.takvim_notlar)['2026-12-27'][2]"), {"text": "Yeni <i>not</i>", "time": "23:15", "rung": False})
-        e.js("document.querySelectorAll('#notListe .sade')[1].click()"); e.bekle("NOTLAR['2026-12-27'].length===2"); n1 = e.js("NOTLAR['2026-12-27'].length")
-        e.js("document.querySelector('.bildirimler>div:last-child button').click()"); esit("sil + geri al", [n1, e.js("NOTLAR['2026-12-27'].map(n=>n.text)")], [2, ["Eski not", "Saatsiz", "Yeni <i>not</i>"]])
-    else: print("(NOT_PAROLASI verilmedi: not ekleme/silme denenmedi)")
-    esit("hatasız", p.js("__hata") + e.js("__hata"), [])
+    esit("hatasız", p.js("__hata"), [])
+
+
+def notlar():
+    SIFRE = "mavi kapı 1987 ığüşöç"
+    liste = "[...document.querySelectorAll('#notListe p')].map(x=>x.firstChild.data)"
+    def gir(s, sifre, sifre2=None, hatirla=False):
+        s.js("$('sifre').value=%s;$('sifre2').value=%s;$('hatirla').checked=%s;girisHata('');$('giris').requestSubmit()" % (json.dumps(sifre), json.dumps(sifre2 or ""), json.dumps(hatirla)))
+        s.bekle("!$('girisDugme').disabled&&(!$('girisHata').hidden||kasa)", 15)
+        return s.js("$('girisHata').hidden?'':$('girisHata').textContent")
+    def ekle(s, metin, saat=""): s.js("$('notMetin').value=%s;$('notSaat').value=%s;$('notForm').requestSubmit()" % (json.dumps(metin), json.dumps(saat)))
+    durgun = "kasa&&yuklendi&&!kirli&&!mesgul&&!tasiniyor"
+    esitle = "(async()=>{for(let i=0;i<50&&!await esitle();i++)await new Promise(r=>setTimeout(r,50))})()"
+
+    c = Sayfa("2026-12-27T09:59:30", baglam="yeni"); c.js("window.__tam=true")
+    esit("anahtar türetme (600.000 tur)", c.js("anahtarUret(%s)" % json.dumps(SIFRE)), hashlib.pbkdf2_hmac("sha256", SIFRE.encode(), b"takvim-araclar-notlari", 600000).hex())
+
+    a = Sayfa("2026-12-27T09:59:30", baglam="yeni", oncesi="if(!localStorage.__k){localStorage.__k=1;localStorage.takvim_notlar=JSON.stringify({'2026-12-27':[{text:'Eski not',time:'10:00',rung:false},{text:'Saatsiz',time:'',rung:false}]})}")
+    nokta = "document.querySelector('[data-gun=\"2026-12-27\"]').classList.contains('notlu')"
+    esit("kilitli", a.js("[$('notAcik').hidden,$('giris').hidden,%s,$('eskiNotlar').textContent.slice(0,47)]" % nokta), [True, False, False, "Bu tarayıcıda önceden yazılmış 2 not var. Giriş"])
+    esit("bilinmeyen şifre", gir(a, SIFRE)[:32], "Bu şifreyle kayıtlı not yok. Yaz")
+    a.js("$('girisYon').click()")
+    for s_, s2, b in [("kısa1", "kısa1", "Şifre en az 10"), ("05321234567", "05321234567", "Bu şifre kolay"), ("aaaaaaaaaaaa", "aaaaaaaaaaaa", "Bu şifre kolay"), (SIFRE, SIFRE + "x", "İki şifre aynı")]:
+        esit("şifre kuralı " + s_, gir(a, s_, s2)[:14], b)
+    if os.environ.get("ESKI_PAROLA"): esit("eski parola reddedilir", gir(a, os.environ["ESKI_PAROLA"], os.environ["ESKI_PAROLA"])[:14], "Bu, sitenin he")
+    esit("satır açılmadı", len(bulut.satir), 0)
+    esit("şifre oluştu", gir(a, " " + SIFRE + " ", SIFRE), ""); a.bekle(durgun)
+    esit("eski notlar taşındı", [a.js(liste), a.js("localStorage.takvim_notlar??null"), a.js(nokta), len(bulut.satir)], [["Eski not", "Saatsiz"], None, True, 1])
+    ham = json.dumps(bulut.satir, ensure_ascii=False); esit("sunucuda okunmaz", [x in ham for x in ("Eski", "2026-12-27", SIFRE)], [False] * 3)
+    esit("şifre tarayıcıya yazılmaz", a.js("JSON.stringify([{...localStorage},{...sessionStorage}])").count(SIFRE), 0)
+
+    b = Sayfa("2026-12-27T09:59:40", 390, 844, baglam="yeni")
+    esit("ikinci tarayıcı kilitli", b.js("[%s,%s]" % (nokta, liste)), [False, []])
+    esit("yanlış şifre", gir(b, SIFRE + "!")[:27], "Bu şifreyle kayıtlı not yok")
+    esit("ikinci tarayıcı girer", gir(b, SIFRE, hatirla=True), ""); b.bekle(durgun); esit("notlar görünür", b.js(liste), ["Eski not", "Saatsiz"])
+    ekle(b, "Telefondan <i>not</i>", "23:15"); ekle(a, "Bilgisayardan"); b.bekle(durgun); a.bekle(durgun)
+    a.js(esitle); b.js(esitle); a.js(esitle)
+    uclu = ["Eski not", "Telefondan <i>not</i>", "Saatsiz", "Bilgisayardan"]
+    esit("aynı anda eklenenler birleşir", [a.js(liste), b.js(liste)], [uclu, uclu])
+    a.js("document.querySelectorAll('#notListe li')[2].querySelectorAll('.sade')[1].click()"); a.bekle(durgun); b.js(esitle)
+    esit("silme yayılır", b.js(liste), ["Eski not", "Telefondan <i>not</i>", "Bilgisayardan"])
+    a.js("document.querySelector('.bildirimler>div:last-child button').click()"); a.bekle(durgun); b.js(esitle); esit("geri alma yayılır", sorted(b.js(liste)), sorted(uclu))
+    b.js("document.querySelectorAll('#notListe .sade')[0].click()"); esit("düzenle", b.js("[$('notMetin').value,$('notSaat').value]"), ["Eski not", "10:00"])
+    ekle(b, "Eski not, düzeltildi", "10:05"); b.bekle(durgun); a.js(esitle); esit("düzenleme yayılır", a.js(liste)[0], "Eski not, düzeltildi")
+    a.js("__git('2026-12-27T10:20:00');tik()"); esit("geciken uyarı", a.metin(".alarm span"), "10:05 Eski not, düzeltildi"); a.js("document.querySelector('.alarm button').click()"); a.bekle(durgun)
+    b.js(esitle); esit("uyarı bilgisi yayılır", b.js("Object.values(kayit.notlar).filter(n=>n.rung).length"), 1)
+
+    b2 = Sayfa("2026-12-27T11:00:00", baglam=b.baglam); b2.bekle(durgun)
+    esit("hatırlanan cihazda kapat-aç", [len(b2.js(liste)), len(b2.js("Object.values(kayit.notlar)"))], [4, 4])
+    a2 = Sayfa("2026-12-27T11:00:00", baglam=a.baglam); esit("hatırlanmayan yeniden sorar", a2.js("[$('giris').hidden,%s]" % liste), [False, []])
+    a.git(URL); a.bekle(durgun); esit("sekme yenilenince açık kalır", len(a.js(liste)), 4)
+
+    bulut.ayar["kapali"] = True
+    ekle(a, "İnternetsiz"); a.bekle("hataSayisi>0"); esit("kesinti bildirilir", [a.js("$('notDurum').className"), a.js("kirli"), a.metin("#notDurum")], ["hata", True, "Kaydedilemedi, yeniden denenecek. Sayfayı kapatmayın."])
+    a.js("$('notCik').click()"); time.sleep(.2); esit("kaydedilmeden kilitlenmez", a.js("!!kasa"), True)
+    esit("sunucu yokken giriş", gir(a2, SIFRE)[:21], "Buluta ulaşılamadı. İ")
+    bulut.ayar["kapali"] = False
+    a.js("__git(Date.now()+61000);tik()"); a.bekle(durgun); b2.js(esitle); esit("bağlantı dönünce yazılır", "İnternetsiz" in b2.js(liste), True)
+    n = bulut.ayar["yazma"]; b2.js(esitle); b2.js(esitle); a.js(esitle); esit("boşuna yazmaz", bulut.ayar["yazma"], n)
+    b2.js("$('notCik').click()"); b2.bekle("!kasa"); esit("kilitle", b2.js("[%s,%s,oturumOku()]" % (liste, nokta)), [[], False, None])
+    b.bekle("!kasa"); esit("öbür sekme de kilitlenir", b.js("!!kasa"), False)
+    esit("birleştirme", a.js("""(()=>{const n=(id,t,x)=>({[id]:{id,gun:'2027-01-01',text:x||'',time:'',rung:false,t}}),T=Date.now(),k=(n,s)=>({notlar:n,silinen:s||{}});
+      return [birlestir(k(n('a',T,'yeni')),k(n('a',T-5,'eski'))).notlar.a.text, Object.keys(birlestir(k({}, {a:T}),k(n('a',T-1))).notlar).length, Object.keys(birlestir(k({}, {a:T}),k(n('a',T+1))).notlar).length, Object.keys(birlestir(k(n('a',T)),k({})).notlar).length]})()"""), ["yeni", 0, 1, 1])
+    esit("hatasız notlar", a.js("__hata") + b.js("__hata") + b2.js("__hata"), [])
 
 
 def gorunum(boyutlar):
     """Her genişlikte her aracı açar; yana taşan öğe arar, istenirse ekran görüntüsü alır."""
     for en, boy, tema in boyutlar:
+        sekmeleri_kapat()
         g = Sayfa("2026-12-27T15:10:20", en, boy, tema)
         esit(f"tema {en} {tema}", g.js("document.documentElement.dataset.tema"), "koyu" if tema == "dark" else "acik")
         for k in g.js("ARACLAR.map(a=>a[0])"):
@@ -154,6 +221,7 @@ def gorunum(boyutlar):
             tasan = g.js("(()=>{const w=document.documentElement.clientWidth;return [document.documentElement.scrollWidth>w,...[...document.querySelectorAll('.sayfa *')].filter(e=>e.offsetParent&&!e.matches('.gizli,.secenek input')&&(e.getBoundingClientRect().right>w+1||(e.scrollWidth>e.clientWidth+1&&getComputedStyle(e).display!=='inline'&&!e.matches('select,input')))).map(e=>e.tagName+'.'+e.className+'#'+e.id+':'+e.textContent.slice(0,20))]})()")
             esit(f"taşma {en} {k}", tasan, [False])
         g.js("aracAc('hesap')"); g.cek(f"{en}-{tema}.png")
+        if en == 390: g.js("document.documentElement.style.scrollBehavior='auto';$('notlar').scrollIntoView()"); time.sleep(.1); g.cek(f"{en}-{tema}-giris.png")
         if en == 390:
             for b in ("takvim", "araclar"):
                 g.js(f"document.documentElement.style.scrollBehavior='auto';$('{b}').scrollIntoView()"); time.sleep(.1); g.cek(f"{en}-{tema}-{b}.png")
@@ -165,7 +233,8 @@ def gorunum(boyutlar):
 
 
 try:
-    if BOLUM in (None, "islev"): islev()
+    for ad, f in (("islev", islev), ("notlar", notlar)):
+        if BOLUM in (None, ad): b = time.time(); f(); sekmeleri_kapat(); print(f"{ad}: {time.time()-b:.0f} sn")
     if BOLUM in (None, "masaustu"): gorunum([(1366, 680, "light"), (1366, 680, "dark"), (1024, 768, "light")])
     if BOLUM in (None, "telefon"): gorunum([(390, 844, "light"), (390, 844, "dark"), (320, 640, "light")])
 finally:

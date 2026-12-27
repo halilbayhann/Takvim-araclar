@@ -4,13 +4,13 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Takvim ve Araçlar</title>
-<meta name="description" content="Batman için namaz vakitli günlük takvim, gün notları ve on hesaplama aracı: KDV, yüzde, tarih farkı, birim çevirme, kronometre ve daha fazlası.">
+<meta name="description" content="Batman için namaz vakitli günlük takvim, şifrenizle her cihazda açılan gün notları ve on hesaplama aracı: KDV, yüzde, tarih farkı, birim çevirme, kronometre ve daha fazlası.">
 <meta name="theme-color" content="#C4161C">
 <link rel="canonical" href="https://halilbayhann.github.io/Takvim-araclar/">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="tr_TR">
 <meta property="og:title" content="Takvim ve Araçlar">
-<meta property="og:description" content="Batman için namaz vakitli günlük takvim, gün notları ve on hesaplama aracı.">
+<meta property="og:description" content="Batman için namaz vakitli günlük takvim, şifrenizle her cihazda açılan gün notları ve on hesaplama aracı.">
 <meta property="og:url" content="https://halilbayhann.github.io/Takvim-araclar/">
 <meta property="og:image" content="https://halilbayhann.github.io/Takvim-araclar/gorsel/onizleme.png">
 <link rel="icon" href="gorsel/simge.svg" type="image/svg+xml">
@@ -153,11 +153,23 @@ h2{font:800 30px/1.05 var(--dar)}
 .not-form{display:grid;grid-template-columns:minmax(0,1fr) 116px;gap:8px}
 .not-form .dugmeler{grid-column:1/-1;display:flex;gap:8px;align-items:center}
 
+.giris{display:grid;gap:12px;margin-top:8px}
+.sifre-alan{position:relative;display:block}
+.sifre-alan input{padding-right:84px!important}
+.sifre-alan .sade{position:absolute;right:4px;bottom:3px}
+.onay{display:flex;gap:10px;align-items:flex-start;font-size:15px;line-height:1.35;cursor:pointer}
+.onay input{flex:none;width:22px;height:22px;margin:0;accent-color:var(--mavi)}
+.onay small{display:block;font-size:14px;color:var(--ink2)}
+.giris .hata{color:var(--kirmizi);font-weight:600}
+.giris .dugmeler{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.not-durum{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:10px;border-top:1px solid var(--cizgi);font-size:14px;color:var(--ink2)}
+.not-durum .hata{color:var(--kirmizi);font-weight:600}
+
 /* Form parçaları */
 .alan{display:block;font-size:15px;font-weight:600}
-.alan input,.alan select,.not-form input,dialog input{display:block;width:100%;height:46px;margin-top:4px;padding:0 12px;border:1.5px solid var(--cizgi);border-radius:4px;background:var(--alan);font-weight:500;font-size:16px}
+.alan input,.alan select,.not-form input{display:block;width:100%;height:46px;margin-top:4px;padding:0 12px;border:1.5px solid var(--cizgi);border-radius:4px;background:var(--alan);font-weight:500;font-size:16px}
 .alan input:hover,.alan select:hover,.not-form input:hover{border-color:var(--ink2)}
-.alan input:focus,.alan select:focus,.not-form input:focus,dialog input:focus{outline:3px solid var(--mavi);outline-offset:-2px}
+.alan input:focus,.alan select:focus,.not-form input:focus{outline:3px solid var(--mavi);outline-offset:-2px}
 input::placeholder{color:var(--ink2);opacity:.75}
 .birimli{position:relative;display:block}
 .birimli input{padding-right:52px}
@@ -230,12 +242,6 @@ input::placeholder{color:var(--ink2);opacity:.75}
 .bildirimler>div>span{flex:1}
 .bildirimler .alarm{background:var(--duvar);color:#fff;font-weight:700;font-size:18px}
 .bildirimler button{min-height:42px;padding:4px 14px;border:0;border-radius:4px;background:var(--zemin);color:var(--ink);font-weight:700}
-dialog{width:min(92vw,380px);border:0;border-radius:4px;padding:22px;background:var(--zemin);color:var(--ink);box-shadow:0 24px 60px rgba(0,0,0,.5)}
-dialog::backdrop{background:rgba(0,0,0,.6)}
-dialog p{margin:6px 0 12px;color:var(--ink2)}
-dialog .hata{min-height:24px;margin:6px 0;color:var(--kirmizi);font-weight:600}
-dialog .dugmeler{display:flex;gap:8px;justify-content:flex-end}
-
 footer{margin-top:34px;font-size:14px;color:var(--ink2)}
 footer a{color:var(--mavi)}
 .alt-gezinme{display:none}
@@ -297,16 +303,29 @@ footer a{color:var(--mavi)}
 
   <section class="notlar" id="notlar">
     <h2 id="notBaslik"></h2>
-    <ul class="not-liste" id="notListe"></ul>
-    <form class="not-form" id="notForm" autocomplete="off">
-      <input id="notMetin" type="text" maxlength="500" placeholder="Not yazın" aria-label="Not metni">
-      <input id="notSaat" type="time" aria-label="Hatırlatma saati">
-      <div class="dugmeler">
-        <button class="ana" id="notKaydet" type="submit">Notu ekle</button>
-        <button class="sade" id="notVazgec" type="button" hidden>Vazgeç</button>
-      </div>
+    <div id="notAcik" hidden>
+      <ul class="not-liste" id="notListe"></ul>
+      <form class="not-form" id="notForm" autocomplete="off">
+        <input id="notMetin" type="text" maxlength="500" placeholder="Not yazın" aria-label="Not metni">
+        <input id="notSaat" type="time" aria-label="Hatırlatma saati">
+        <div class="dugmeler">
+          <button class="ana" id="notKaydet" type="submit">Notu ekle</button>
+          <button class="sade" id="notVazgec" type="button" hidden>Vazgeç</button>
+        </div>
+      </form>
+      <p class="aciklama" style="margin-top:10px">Saat verirseniz o saatte sesli uyarı çıkar. Uyarının çalması için sayfanın açık kalması gerekir.</p>
+      <div class="not-durum"><span id="notDurum" role="status"></span><button class="sade" id="notCik" type="button">Notları kilitle</button></div>
+    </div>
+    <form class="giris" id="giris">
+      <p id="girisMetin"></p>
+      <p class="aciklama" id="eskiNotlar" hidden></p>
+      <input class="gizli" type="text" autocomplete="username" value="Takvim notları" readonly tabindex="-1" aria-hidden="true">
+      <label class="alan">Şifre<span class="sifre-alan"><input id="sifre" type="password" autocomplete="current-password" autocapitalize="none" spellcheck="false"><button class="sade" id="sifreGoster" type="button">Göster</button></span></label>
+      <label class="alan" id="sifre2Alan" hidden>Şifre, bir kez daha<input id="sifre2" type="password" autocomplete="new-password" autocapitalize="none" spellcheck="false"></label>
+      <label class="onay"><input id="hatirla" type="checkbox"><span>Bu cihazda açık kalsın<small>Başkalarının da kullandığı bilgisayarda işaretlemeyin.</small></span></label>
+      <p class="hata" id="girisHata" role="alert" hidden></p>
+      <div class="dugmeler"><button class="ana" id="girisDugme" type="submit"></button><button class="sade" id="girisYon" type="button"></button></div>
     </form>
-    <p class="aciklama" style="margin-top:10px">Saat verirseniz o saatte sesli uyarı çıkar. Uyarının çalması için sayfanın açık kalması gerekir.</p>
   </section>
 </main>
 
@@ -446,7 +465,7 @@ footer a{color:var(--mavi)}
   </div>
 
   <footer>
-    <p>Notlar, hedefler ve seçtiğiniz tema yalnız bu tarayıcıda saklanır, hiçbir yere gönderilmez.</p>
+    <p>Notlar şifrelenerek bulutta saklanır ve yalnız sizin şifrenizle açılır. Hedefler ve seçtiğiniz tema bu tarayıcıda kalır.</p>
     <p><a href="https://github.com/halilbayhann/Takvim-araclar">Kaynak kodu GitHub'da</a></p>
   </footer>
 </section>
@@ -454,16 +473,6 @@ footer a{color:var(--mavi)}
 
 <nav class="alt-gezinme" aria-label="Bölümler"><a href="#gun">Gün</a><a href="#takvim">Takvim</a><a href="#notlar">Notlar</a><a href="#araclar">Araçlar</a></nav>
 <div class="bildirimler" id="bildirimler" role="alert"></div>
-
-<dialog id="parolaKutu" aria-labelledby="parolaBaslik">
-  <form method="dialog" id="parolaForm">
-    <h2 id="parolaBaslik">Not parolası</h2>
-    <p>Not eklemek, değiştirmek ve silmek parola ister. Sayfa kapanana kadar bir kez sorulur.</p>
-    <input id="parola" type="password" autocomplete="off" aria-label="Parola">
-    <p class="hata" id="parolaHata" role="alert"></p>
-    <div class="dugmeler"><button class="ikinci" id="parolaVazgec" type="button">Vazgeç</button><button class="ana" type="submit">Devam et</button></div>
-  </form>
-</dialog>
 
 <script>
 "use strict";
@@ -526,8 +535,11 @@ const SABIT_TATIL = [
   ["08-30","Zafer Bayramı",1926],["10-28","Cumhuriyet Bayramı arefesi",1925,true],["10-29","Cumhuriyet Bayramı",1925]
 ];
 
-/* Not parolasının SHA-256 özeti ("takvim-not:" + parola). Değiştirmek için README'ye bakın. */
-const PAROLA_OZETI = "63733fe11e45dad45e8f18ca29d09ac951dea5d38fe205268e51ca8454fa2024";
+/* Notların şifreli saklandığı sunucu (Supabase). Bu anahtar gizli değildir: tek başına hiçbir nota erişim vermez,
+   her kayıt yalnız kendi şifresinden türetilen belirteçle okunur ve yazılır. */
+const BULUT = { url: "https://oacwdyndmxbxpfqaqfqq.supabase.co", key: "sb_publishable_EYyDj6fRjHItE9jtpbXmnQ_zNKkXhWX" };
+/* Eski sürümün herkese açık kaynakta duran parolasının özeti: yeni şifre olarak kabul edilmez. */
+const ESKI_PAROLA = "63733fe11e45dad45e8f18ca29d09ac951dea5d38fe205268e51ca8454fa2024";
 
 /* ============ ORTAK ============ */
 const $ = id => document.getElementById(id);
@@ -728,59 +740,194 @@ $("gunler").onkeydown = e => {
 };
 
 /* ============ NOTLAR ============ */
-let NOTLAR = depo.oku("takvim_notlar",{}), duzenlenen = -1, kilitAcik = false;
-const notKaydi = () => depo.yaz("takvim_notlar",NOTLAR);
+/* Notlar tarayıcıda AES-GCM ile şifrelenir; sunucuda okunamayan metin durur. Anahtar şifreden türetilir ve sunucuya gitmez.
+   kayit = {notlar: {kimlik: {id,gun,text,time,rung,t}}, silinen: {kimlik: zaman}}; NOTLAR aynı notların güne göre dizilimidir. */
+const bosKayit = () => ({notlar:{}, silinen:{}});
+let kayit = bosKayit(), NOTLAR = {}, kasa = null, yuklendi = false, duzenlenen = null;
 
-async function ozet(m){
-  const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(m));
-  return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2,"0")).join("");
+const bayt = m => new TextEncoder().encode(m);
+const onalti = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2,"0")).join("");
+const b64 = b => { const a = new Uint8Array(b); let m = ""; for(let i=0;i<a.length;i+=8192) m += String.fromCharCode(...a.subarray(i,i+8192)); return btoa(m); };
+const b64Coz = m => Uint8Array.from(atob(m), c => c.charCodeAt(0));
+const ozetle = m => crypto.subtle.digest("SHA-256", bayt(m));
+
+async function anahtarUret(sifre){ // 600.000 tur: şifreyi deneme yanılmayla bulmayı yavaşlatır
+  const ham = await crypto.subtle.importKey("raw", bayt(sifre), "PBKDF2", false, ["deriveBits"]);
+  return onalti(await crypto.subtle.deriveBits({name:"PBKDF2",hash:"SHA-256",salt:bayt("takvim-araclar-notlari"),iterations:600000}, ham, 256));
 }
-function parolaSor(){
-  if(kilitAcik) return Promise.resolve(true);
-  return new Promise(bitti => {
-    const kutu = $("parolaKutu"); $("parola").value = ""; $("parolaHata").textContent = "";
-    $("parolaForm").onsubmit = async e => {
-      e.preventDefault();
-      if(await ozet("takvim-not:"+$("parola").value)===PAROLA_OZETI){ kilitAcik = true; bitti(true); kutu.close(); }
-      else{ $("parolaHata").textContent = "Parola yanlış."; $("parola").select(); }
-    };
-    $("parolaVazgec").onclick = () => kutu.close();
-    kutu.onclose = () => bitti(kilitAcik);
-    kutu.showModal(); $("parola").focus();
-  });
+async function kasaKur(anahtar){
+  const belirtec = onalti(await ozetle("tk1-tok:"+anahtar));
+  return {belirtec, kimlik:onalti(await ozetle(belirtec)), sifreci:await crypto.subtle.importKey("raw", await ozetle("tk1-enc:"+anahtar), "AES-GCM", false, ["encrypt","decrypt"])};
 }
+async function istek(k, govde, cikis){
+  const h = {apikey:BULUT.key,"x-ed-anahtar":k.belirtec}, adres = BULUT.url+"/rest/v1/ed_esitle";
+  const r = await (govde
+    ? fetch(adres+"?on_conflict=kimlik",{method:"POST",keepalive:cikis && govde.veri.ct.length<6e4,headers:{...h,"Content-Type":"application/json",Prefer:"resolution=merge-duplicates,return=minimal"},body:JSON.stringify(govde)})
+    : fetch(`${adres}?kimlik=eq.${k.kimlik}&select=veri`,{headers:h,cache:"no-store"}));
+  if(!r.ok) throw Error("sunucu yanıtı "+r.status);
+  return govde ? null : r.json();
+}
+async function bulutOku(k){ // kayıt yoksa null
+  const v = (await istek(k))[0]?.veri; if(!v || !v.ct) return null;
+  const d = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:"AES-GCM",iv:b64Coz(v.iv)}, k.sifreci, b64Coz(v.ct))));
+  return {notlar:d.notlar||{}, silinen:d.silinen||{}};
+}
+async function bulutYaz(k, veri, cikis){
+  const iv = crypto.getRandomValues(new Uint8Array(12)), ct = await crypto.subtle.encrypt({name:"AES-GCM",iv}, k.sifreci, bayt(JSON.stringify(veri)));
+  await istek(k,{kimlik:k.kimlik, veri:{v:1,uyg:"tk1",iv:b64(iv),ct:b64(ct),t:Date.now()}},cikis);
+}
+/* Not not birleştirme: iki yerde değişende yenisi kazanır; silinen not, sonradan düzenlenmediyse silinir. */
+function birlestir(a, b){
+  const s = bosKayit(), sinir = Date.now()-90*864e5;
+  for(const x of [a,b]) for(const [id,t] of Object.entries(x.silinen)) if(t>sinir) s.silinen[id] = Math.max(t, s.silinen[id]||0);
+  for(const x of [a,b]) for(const n of Object.values(x.notlar)){
+    const o = s.notlar[n.id];
+    if((a.silinen[n.id]||0)>=n.t || (b.silinen[n.id]||0)>=n.t) continue;
+    s.notlar[n.id] = !o || n.t>o.t ? {...n} : n.t===o.t ? {...o,rung:o.rung||n.rung} : o;
+  }
+  return s;
+}
+const duz = k => JSON.stringify([Object.keys(k.notlar).sort().map(id => { const n = k.notlar[id]; return [id,n.gun,n.text,n.time,!!n.rung,n.t]; }), Object.entries(k.silinen).sort()]);
+
+let mesgul = false, tekrar = false, kirli = false, surum = 0, sonrakiOkuma = 0, hataSayisi = 0, gonderZ = 0, tasiniyor = false;
+function durum(m, hataMi=false){ $("notDurum").textContent = m; $("notDurum").className = hataMi?"hata":""; }
+async function esitle(cikis=false){
+  const k = kasa; if(!k) return false;
+  if(mesgul){ tekrar = true; return false; }
+  mesgul = true; clearTimeout(gonderZ); const s0 = surum;
+  try{
+    const uzak = await bulutOku(k), s = birlestir(kayit, uzak||bosKayit()), yaz_ = !uzak || duz(s)!==duz(uzak);
+    if(yaz_) await bulutYaz(k,s,cikis);
+    if(kasa!==k) return false;
+    if(surum!==s0){ tekrar = true; return false; } // bu sırada yeni not yazıldı: üstüne yazmadan baştan
+    const ilk = !yuklendi, yeniVar = ilk || duz(s)!==duz(kayit);
+    kayit = s; yuklendi = true; kirli = false; hataSayisi = 0;
+    sonrakiOkuma = Date.now()+(yaz_ ? 3000 : document.hidden ? 300000 : 30000); // yazdıktan sonra bir kez doğrula
+    if(yeniVar) notlariYenile();
+    durum("Buluta kaydedildi, "+saatYaz(new Date().getHours()*60+new Date().getMinutes()));
+    if(ilk) eskiyiTasi();
+    else if(tasiniyor){ tasiniyor = false; try{ localStorage.removeItem("takvim_notlar"); }catch(e){} } // buluta yazıldığı kesinleşti
+    return true;
+  }catch(e){
+    if(kasa!==k) return false;
+    sonrakiOkuma = Date.now()+Math.min(60000,5000*++hataSayisi);
+    durum(kirli ? "Kaydedilemedi, yeniden denenecek. Sayfayı kapatmayın." : "Buluta ulaşılamadı, yeniden denenecek.", true);
+    if(!yuklendi) notCiz();
+    return false;
+  }finally{
+    mesgul = false;
+    if(tekrar){ tekrar = false; if(kasa) gonderZ = setTimeout(esitle,200); }
+  }
+}
+function notDegisti(){
+  surum++; kirli = true; durum("Kaydediliyor…"); notlariYenile();
+  clearTimeout(gonderZ); gonderZ = setTimeout(esitle,600);
+}
+function notlariYenile(){
+  NOTLAR = {};
+  for(const n of Object.values(kayit.notlar)) if(typeof n.text==="string" && /^\d{4}-\d\d-\d\d$/.test(n.gun)) (NOTLAR[n.gun] = NOTLAR[n.gun]||[]).push(n);
+  const odak = $("gunler").contains(document.activeElement);
+  notCiz(); ayCiz(); if(odak) $("gunler").querySelector("[tabindex='0']").focus();
+}
+document.addEventListener("visibilitychange", () => { if(kasa && (!document.hidden || kirli)) esitle(document.hidden); });
+addEventListener("online", () => esitle());
+addEventListener("beforeunload", e => { if(kirli) e.preventDefault(); });
+
+/* --- şifreyle giriş --- */
+const OTURUM = "takvim_not_anahtari";
+let yeniSifre = false;
+function oturumOku(){ try{ return sessionStorage.getItem(OTURUM)||localStorage.getItem(OTURUM); }catch(e){ return null; } }
+function oturumSil(){ try{ sessionStorage.removeItem(OTURUM); localStorage.removeItem(OTURUM); }catch(e){} }
+const eskiNotlar = () => Object.entries(depo.oku("takvim_notlar",{})||{}).flatMap(([gun,l]) => (Array.isArray(l)?l:[]).map(n => ({gun,text:String(n.text||""),time:n.time||"",rung:!!n.rung})));
+function girisCiz(){
+  const acik = !!kasa, eski = acik ? 0 : eskiNotlar().length;
+  $("notAcik").hidden = !acik; $("giris").hidden = acik; $("sifre2Alan").hidden = !yeniSifre;
+  $("girisMetin").textContent = yeniSifre ? "En az 10 karakterli bir şifre belirleyin; birkaç kelimelik bir cümle olabilir. Şifreniz hiçbir yere kaydedilmez, unutursanız notlar geri getirilemez."
+    : "Notlarınızı şifrenizle açın. Aynı şifreyi girdiğiniz her tarayıcıda ve telefonda görünürler.";
+  $("eskiNotlar").hidden = !eski; $("eskiNotlar").textContent = `Bu tarayıcıda önceden yazılmış ${eski} not var. Giriş yapınca onlar da eklenecek.`;
+  $("sifre").autocomplete = yeniSifre ? "new-password" : "current-password";
+  $("girisDugme").textContent = yeniSifre ? "Şifreyi oluştur" : "Notları aç"; $("girisYon").textContent = yeniSifre ? "Şifrem var" : "İlk kez kullanıyorum";
+}
+function girisHata(m){ $("girisHata").hidden = !m; $("girisHata").textContent = m; }
+$("girisYon").onclick = () => { yeniSifre = !yeniSifre; girisHata(""); girisCiz(); $("sifre").focus(); };
+$("sifreGoster").onclick = () => { const ac = $("sifre").type==="password"; $("sifre").type = $("sifre2").type = ac?"text":"password"; $("sifreGoster").textContent = ac?"Gizle":"Göster"; };
+$("giris").onsubmit = async e => {
+  e.preventDefault(); girisHata("");
+  const s = $("sifre").value.trim().normalize("NFC"), yeni = yeniSifre;
+  if(!s){ $("sifre").focus(); return girisHata("Şifrenizi yazın."); }
+  if(yeni){
+    if(s.length<10) return girisHata("Şifre en az 10 karakter olmalı.");
+    if(/^\d+$/.test(s) || new Set(s).size<5) return girisHata("Bu şifre kolay tahmin edilir. Harf ve rakamı birlikte kullanın.");
+    if(onalti(await ozetle("takvim-not:"+s))===ESKI_PAROLA) return girisHata("Bu, sitenin herkese açık eski parolası. Başka bir şifre belirleyin.");
+    if($("sifre2").value.trim().normalize("NFC")!==s) return girisHata("İki şifre aynı değil.");
+  }
+  $("girisDugme").disabled = true; $("girisDugme").textContent = "Açılıyor…";
+  try{
+    const anahtar = await anahtarUret(s), k = await kasaKur(anahtar), uzak = await bulutOku(k);
+    if(!yeni && !uzak) return girisHata("Bu şifreyle kayıtlı not yok. Yazımını kontrol edin ya da \"İlk kez kullanıyorum\" ile yeni şifre belirleyin.");
+    if(yeni && uzak) return girisHata("Bu şifre zaten kullanılıyor. Sizinse \"Şifrem var\" ile girin.");
+    try{ ($("hatirla").checked?localStorage:sessionStorage).setItem(OTURUM,anahtar); }catch(x){}
+    $("giris").reset(); $("sifre").type = $("sifre2").type = "password"; $("sifreGoster").textContent = "Göster"; yeniSifre = false;
+    await oturumAc(k, uzak);
+    if(yeni) bildir("Şifreniz hazır. Diğer cihazlarda aynı şifreyle girin.",{dugme:"Tamam"});
+  }catch(x){ girisHata("Buluta ulaşılamadı. İnternet bağlantınızı kontrol edip yeniden deneyin."); }
+  finally{ $("girisDugme").disabled = false; girisCiz(); }
+};
+function oturumAc(k, uzak){
+  kasa = k; kayit = uzak||bosKayit(); yuklendi = tasiniyor = false; surum++;
+  girisCiz(); notlariYenile(); durum("Notlar yükleniyor…");
+  return esitle();
+}
+function eskiyiTasi(){ // sitenin eski sürümünde bu tarayıcıya yazılmış notlar
+  const eski = eskiNotlar(); if(!eski.length) return;
+  const imza = n => [n.gun,n.time,n.text].join("\n"), var_ = new Set(Object.values(kayit.notlar).map(imza));
+  for(const n of eski) if(n.text && !var_.has(imza(n))){ const id = crypto.randomUUID(); kayit.notlar[id] = {id,...n,t:Date.now()}; }
+  tasiniyor = true; notDegisti();
+}
+function kilitle(){
+  kasa = null; kayit = bosKayit(); yuklendi = kirli = tasiniyor = false; hataSayisi = 0; clearTimeout(gonderZ); oturumSil(); notVazgec(); notlariYenile(); girisCiz();
+}
+$("notCik").onclick = async () => {
+  for(let i=0; kirli && i<30; i++){ await esitle(); if(hataSayisi) break; if(kirli) await new Promise(r => setTimeout(r,200)); }
+  if(kirli) return bildir("Son değişiklik henüz kaydedilmedi. İnternet gelince yeniden deneyin.");
+  kilitle();
+};
+
+/* --- liste ve form --- */
 function notCiz(){
   const d = tarih(secili), liste = NOTLAR[secili]||[];
   $("notBaslik").textContent = `${d.getDate()} ${AYLAR[d.getMonth()]} notları`;
-  const sirali = liste.map((n,i) => ({n,i})).sort((x,y) => (x.n.time||"99").localeCompare(y.n.time||"99"));
-  $("notListe").replaceChildren(...(sirali.length ? sirali.map(({n,i}) => oge("li",{},
+  const sirali = [...liste].sort((x,y) => (x.time||"99").localeCompare(y.time||"99") || x.t-y.t);
+  $("notListe").replaceChildren(...(sirali.length ? sirali.map(n => oge("li",{},
       oge("time",{},n.time||""), oge("p",{},n.text, n.rung&&oge("small",{},"Uyarı verildi")),
-      oge("div",{}, oge("button",{class:"sade",type:"button",onclick(){ notDuzenle(i); }},"Düzenle"), oge("button",{class:"sade",type:"button",onclick(){ notSil(secili,n); }},"Sil"))))
-    : [oge("li",{class:"bos"},"Bu güne not yazılmamış.")]));
+      oge("div",{}, oge("button",{class:"sade",type:"button",onclick(){ notDuzenle(n); }},"Düzenle"), oge("button",{class:"sade",type:"button",onclick(){ notSil(n.id); }},"Sil"))))
+    : [oge("li",{class:"bos"}, yuklendi ? "Bu güne not yazılmamış." : hataSayisi ? "Notlar henüz alınamadı." : "Notlar yükleniyor…")]));
 }
-function notDuzenle(i){
-  const n = NOTLAR[secili][i]; duzenlenen = i;
+function notDuzenle(n){
+  duzenlenen = n.id;
   $("notMetin").value = n.text; $("notSaat").value = n.time||""; $("notKaydet").textContent = "Değişikliği kaydet"; $("notVazgec").hidden = false; $("notMetin").focus();
 }
 function notVazgec(){
-  duzenlenen = -1; $("notForm").reset(); $("notKaydet").textContent = "Notu ekle"; $("notVazgec").hidden = true;
+  duzenlenen = null; $("notForm").reset(); $("notKaydet").textContent = "Notu ekle"; $("notVazgec").hidden = true;
 }
-async function notSil(gun, n){
-  if(!await parolaSor()) return;
-  const i = (NOTLAR[gun]||[]).indexOf(n); if(i<0) return;
-  NOTLAR[gun].splice(i,1); if(!NOTLAR[gun].length) delete NOTLAR[gun];
-  notKaydi(); notVazgec(); notCiz(); ayCiz();
-  bildir("Not silindi.",{dugme:"Geri al",is(){ (NOTLAR[gun] = NOTLAR[gun]||[]).splice(i,0,n); notKaydi(); notCiz(); ayCiz(); }});
+function notSil(id){
+  const n = kayit.notlar[id]; if(!n) return;
+  delete kayit.notlar[id]; kayit.silinen[id] = Math.max(Date.now(), n.t+1);
+  if(duzenlenen===id) notVazgec();
+  const k = kasa; notDegisti();
+  bildir("Not silindi.",{dugme:"Geri al",is(){
+    if(kasa!==k) return; // bu arada notlar kilitlendiyse
+    kayit.notlar[id] = {...n,t:Math.max(Date.now(),(kayit.silinen[id]||0)+1)}; delete kayit.silinen[id]; notDegisti();
+  }});
 }
 $("notVazgec").onclick = notVazgec;
-$("notForm").onsubmit = async e => {
+$("notForm").onsubmit = e => {
   e.preventDefault();
-  const text = $("notMetin").value.trim(), time = $("notSaat").value.slice(0,5), gun = secili, i = duzenlenen;
+  const text = $("notMetin").value.trim(), time = $("notSaat").value.slice(0,5), eski = kayit.notlar[duzenlenen];
   if(!text){ $("notMetin").focus(); bildir("Önce not metnini yazın."); return; }
-  if(!await parolaSor()) return;
-  const liste = NOTLAR[gun] = NOTLAR[gun]||[];
-  if(i>=0 && liste[i]) liste[i] = {text,time,rung:false}; else liste.push({text,time,rung:false});
-  notKaydi(); notVazgec(); notCiz(); ayCiz();
+  const id = eski ? eski.id : crypto.randomUUID();
+  kayit.notlar[id] = {id, gun:secili, text, time, rung:false, t:eski ? Math.max(Date.now(),eski.t+1) : Date.now()};
+  notVazgec(); notDegisti();
 };
 let sonKontrol = Date.now();
 function alarmKontrol(){ // son kontrolden bu yana saati gelen notlar; bilgisayar uykudan dönünce kaçanlar da çıkar
@@ -794,7 +941,7 @@ function alarmKontrol(){ // son kontrolden bu yana saati gelen notlar; bilgisaya
     }
   }
   sonKontrol = n;
-  if(degisti){ notKaydi(); notCiz(); }
+  if(degisti) notDegisti();
 }
 
 /* ============ ARAÇ SEKMELERİ ============ */
@@ -1064,14 +1211,16 @@ function tik(){
     hedefListe();
   }
   vakitGuncelle(); alarmKontrol();
+  if(kasa && !mesgul && n>=sonrakiOkuma) esitle();
   if(!$("arac-hedef").hidden) HESAP.hedef();
 }
 addEventListener("storage", e => { // aynı sayfa başka sekmede de açıksa kayıtlar eşlensin
-  if(e.key==="takvim_notlar"){ NOTLAR = depo.oku("takvim_notlar",{}); notVazgec(); notCiz(); ayCiz(); }
+  if(e.key===OTURUM && !e.newValue && kasa && !kirli) kilitle();
   if(e.key==="takvim_zaman_hedefler"){ hedefler = depo.oku("takvim_zaman_hedefler",{}); hedefListe(); }
 });
 
-temaYaz(); ayCiz(); yaprakCiz(false); notCiz(); birimDoldur();
+temaYaz(); ayCiz(); yaprakCiz(false); notCiz(); girisCiz(); birimDoldur();
+{ const a = oturumOku(); if(a) kasaKur(a).then(k => oturumAc(k,null)); }
 $("trBas").value = bugun; $("trBit").value = `${tarih(bugun).getFullYear()+1}-01-01`;
 $("hdAd").value = "Yeni yıl"; $("hdZaman").value = `${tarih(bugun).getFullYear()+1}-01-01T00:00`;
 { const s = depo.oku("takvim_sayac",null); if(s && s.bitis){ gs.bitis = s.bitis; $("gsAd").value = s.ad||""; } }

@@ -1,10 +1,10 @@
 # Takvim ve Araçlar
 
-Batman için namaz vakitli günlük takvim, gün notları ve on hesaplama aracı. Kurulum gerekmez, tarayıcıda açılır.
+Batman için namaz vakitli günlük takvim, şifrenizle her cihazda açılan gün notları ve on hesaplama aracı. Kurulum ve üyelik gerekmez, tarayıcıda açılır.
 
 **Siteyi açın: [halilbayhann.github.io/Takvim-araclar](https://halilbayhann.github.io/Takvim-araclar/)**
 
-![Sitenin bilgisayardaki görünümü: solda takvim yaprağı ve namaz vakitleri, ortada aylık takvim, sağda araçlar](gorsel/onizleme.png)
+![Sitenin bilgisayardaki görünümü: solda takvim yaprağı ve namaz vakitleri, ortada aylık takvim ve örnek notlar, sağda araçlar](gorsel/onizleme.png)
 
 ## Neler var?
 
@@ -12,7 +12,11 @@ Batman için namaz vakitli günlük takvim, gün notları ve on hesaplama aracı
 - Seçilen günün yaprağı: miladi ve hicri tarih, hafta numarası, altı namaz vakti
 - Sıradaki vakte kalan süre
 - Resmî tatiller ve dini bayramlar (yarım gün olan arefeler ayrı gösterilir)
-- Güne not ekleme; saat verilen notlar için sesli uyarı
+
+**Notlar**
+- İstediğiniz güne not yazma, düzenleme, silme ve silineni geri alma
+- Aynı şifreyle girilen her bilgisayarda ve telefonda aynı notlar
+- Saat verilen notlar için sesli uyarı
 
 **Araçlar**
 
@@ -31,11 +35,22 @@ Batman için namaz vakitli günlük takvim, gün notları ve on hesaplama aracı
 
 Telefonda tarayıcının "Ana ekrana ekle" seçeneğiyle uygulama gibi açılabilir.
 
+## Notları kullanmak
+
+1. Takvimin altında **İlk kez kullanıyorum**'a basıp en az 10 karakterli bir şifre belirleyin.
+2. Notlarınızı yazın. Birkaç saniye içinde kaydedilirler.
+3. Başka bir tarayıcıda ya da telefonda siteyi açın, aynı şifreyi yazıp **Notları aç**'a basın.
+
+Kendi cihazınızda her seferinde şifre yazmamak için **Bu cihazda açık kalsın** seçeneğini işaretleyin. Ortak bilgisayarda işaretlemeyin; işiniz bitince **Notları kilitle**'ye basın.
+
+**Şifrenizi unutmayın.** Şifre hiçbir yere kaydedilmediği için unutulursa notlar geri getirilemez. Üyelik ve kullanıcı adı olmadığından, şifreyi bilen herkes notları açabilir; başka yerde kullanmadığınız, tahmin edilmesi zor bir şifre seçin.
+
 ## Bilmeniz gerekenler
 
-- Notlar ve hedefler yalnız kullandığınız tarayıcıda saklanır, hiçbir yere gönderilmez. Tarayıcı verilerini temizlerseniz silinirler.
-- Uyarıların çalması için sayfanın açık olması gerekir.
-- Not parolası yanlışlıkla değiştirmeyi önler. Kaynak kodu herkese açık olduğu için gerçek bir güvenlik önlemi değildir.
+- Notlar tarayıcınızda şifrelenir, buluta okunamaz hâlde gönderilir (AES-256-GCM; anahtar şifrenizden PBKDF2 ile türetilir). Şifreniz sunucuya gönderilmez.
+- Notları açmak ve kaydetmek için internet gerekir.
+- Kayıtlı hedefler ve tema seçimi yalnız kullandığınız tarayıcıda kalır.
+- Uyarıların çalması için sayfanın açık olması ve notların kilitli olmaması gerekir.
 
 ## Verilerin kaynağı
 
@@ -47,17 +62,15 @@ Sayfanın tamamı `index.html` dosyasındadır; derleme gerekmez.
 
 **Yeni yıl eklemek:** Dosyadaki `VERİLER` bölümünde `VAKITLER`, `BAYRAMLAR` ve `HICRI` listelerine yeni yılı ekleyin.
 
-**Not parolasını değiştirmek:** Siteyi açıp F12 ile konsola aşağıdaki satırı yazın, çıkan özeti `PAROLA_OZETI` değerinin yerine koyun.
-
-```js
-await ozet("takvim-not:" + "yeni parola")
-```
+**Not sunucusu:** Notlar Supabase'de `ed_esitle` tablosunda durur. Adresi `BULUT` ayarındadır; oradaki anahtar gizli değildir ve tek başına hiçbir nota erişim vermez.
 
 **Denemek:** Windows'ta Python ve Microsoft Edge yeterlidir.
 
 ```
 python test/test.py
 ```
+
+Testler sahte bir sunucu kullanır, gerçek notlara dokunmaz.
 
 ## Yazı tipi
 

@@ -138,7 +138,7 @@ class Tarayici:
         args = [edge, f"--remote-debugging-port={port}", f"--user-data-dir={profil}", "--no-first-run",
                 "--no-default-browser-check", "--disable-extensions", "--disable-sync", "--mute-audio",
                 "--disable-background-networking", "--disable-component-update", "--disable-default-apps",
-                "--no-pings", "--disable-features=Translate,OptimizationHints,MediaRouter,AutofillServerCommunication",
+                "--no-pings", "--disable-features=Translate,OptimizationHints,LocalNetworkAccessChecks,MediaRouter,AutofillServerCommunication",
                 "--window-size=1280,900", "about:blank"]
         if hafif:   # yalnız metin okunacak: resimleri yükleme, önbelleği küçük tut
             args.insert(-1, "--blink-settings=imagesEnabled=false")
@@ -178,6 +178,14 @@ class Tarayici:
             hedefler = json.loads(urllib.request.urlopen(f"http://127.0.0.1:{self.port}/json", timeout=2).read())
             sayfa = [h for h in hedefler if h["type"] == "page" and not h["url"].startswith(("edge://", "chrome://"))][0]
         return Sekme(sayfa["webSocketDebuggerUrl"])
+
+    def ayri_sekme(self, baglam=None):
+        """Ayrı bir tarayıcı gibi davranan sekme: çerez ve localStorage'ı ilk sekmeyle paylaşmaz. (sekme, bağlam) döner."""
+        if not hasattr(self, "ana"):
+            self.ana = Sekme(json.loads(urllib.request.urlopen(f"http://127.0.0.1:{self.port}/json/version", timeout=5).read())["webSocketDebuggerUrl"])
+        baglam = baglam or self.ana.call("Target.createBrowserContext")["browserContextId"]
+        hedef = self.ana.call("Target.createTarget", {"url": "about:blank", "browserContextId": baglam})["targetId"]
+        return Sekme(f"ws://127.0.0.1:{self.port}/devtools/page/{hedef}"), baglam
 
     # ilk sekme üzerinden kısayollar
     def call(self, method, params=None, timeout=60):
