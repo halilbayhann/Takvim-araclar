@@ -2,1189 +2,1082 @@
 <html lang="tr">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Takvim + Ezan Vakitleri Widget & Araçlar Paketi</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Takvim ve Araçlar</title>
+<meta name="description" content="Batman için namaz vakitli günlük takvim, gün notları ve on hesaplama aracı: KDV, yüzde, tarih farkı, birim çevirme, kronometre ve daha fazlası.">
+<meta name="theme-color" content="#C4161C">
+<link rel="canonical" href="https://halilbayhann.github.io/Takvim-araclar/">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="tr_TR">
+<meta property="og:title" content="Takvim ve Araçlar">
+<meta property="og:description" content="Batman için namaz vakitli günlük takvim, gün notları ve on hesaplama aracı.">
+<meta property="og:url" content="https://halilbayhann.github.io/Takvim-araclar/">
+<meta property="og:image" content="https://halilbayhann.github.io/Takvim-araclar/gorsel/onizleme.png">
+<link rel="icon" href="gorsel/simge.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="gorsel/simge-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preload" href="fonts/sofia-sans-extra-condensed.woff2" as="font" type="font/woff2" crossorigin>
+<script>
+/* Tema, sayfa çizilmeden belirlenir: kayıtlı seçim yoksa cihazın teması. */
+(function(){
+  var t=null; try{ t=localStorage.getItem("takvim_tema"); }catch(e){}
+  if(t!=="koyu"&&t!=="acik") t=window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches?"koyu":"acik";
+  document.documentElement.dataset.tema=t;
+})();
+</script>
 <style>
-  :root{
-    --bg:#1E222E; --border:#46505F; --title:#EBEBEB; --weekday:#82C882; --weekendHdr:#EB5050;
-    --normal:#EBEBEB; --weekend:#EB5050; --holiday:#BE6EEB; --today:#E8A33D; --clock:#5AC8FF;
-    --nav:#9CA0AA; --vNext:#FFCC66; --vPassed:#7CD992; --vNormal:#DDDDDD; --card:#262b3a;
-  }
-  *{box-sizing:border-box;}
-  body{
-    margin:0; min-height:100vh; background:#11141c; color:var(--normal);
-    font-family:"Segoe UI",system-ui,sans-serif;
-    display:flex; align-items:flex-start; justify-content:center; gap:22px;
-    flex-wrap:wrap; padding:24px;
-  }
-  .widget{ width:340px; background:var(--bg); border-radius:14px; border:1px solid var(--border);
-    box-shadow:0 10px 30px rgba(0,0,0,.4); padding:14px 14px 16px; user-select:none; }
-  .topbar{ display:flex; align-items:center; justify-content:space-between; }
-  .navbtn{ cursor:pointer; color:var(--nav); font-size:20px; font-weight:bold; width:28px; height:28px;
-    display:flex; align-items:center; justify-content:center; border-radius:6px;}
-  .navbtn:hover{ background:#2a3040; color:var(--title);}
-  .title{ font-size:16px; font-weight:bold; color:var(--title); }
-  .clock{ text-align:center; font-size:22px; font-weight:bold; color:var(--clock); margin:8px 0 10px; letter-spacing:1px;}
-  hr.sep{ border:none; border-top:1px solid var(--border); margin:6px 0;}
-  .vakit-date{ text-align:center; font-size:11px; color:var(--nav); margin-bottom:6px;}
-  .vakit-grid{ display:grid; grid-template-columns:repeat(3,1fr); gap:4px 2px; }
-  .vakit-cell{ text-align:center; font-size:13px; font-weight:bold; color:var(--vNormal); padding:2px 0;}
-  .vakit-cell.next{ color:var(--vNext);}
-  .vakit-cell.passed{ color:var(--vPassed);}
-  .geri-sayim{ text-align:center; font-size:13px; font-weight:bold; color:var(--vNext); margin:8px 0 4px;}
-  .weekdays{ display:grid; grid-template-columns:repeat(7,1fr); margin-top:8px;}
-  .weekdays div{ text-align:center; font-size:11px; font-weight:bold; color:var(--weekday); padding:4px 0;}
-  .weekdays div:nth-child(6),.weekdays div:nth-child(7){ color:var(--weekendHdr);}
-  .days{ display:grid; grid-template-columns:repeat(7,1fr); grid-auto-rows:28px;}
-  .day-cell{ position:relative; display:flex; align-items:center; justify-content:center;}
-  .day-box{ width:23px; height:23px; border-radius:6px; display:flex; align-items:center; justify-content:center;
-    font-size:12px; font-weight:bold; cursor:pointer; color:var(--normal);}
-  .day-box:hover{ outline:1px solid var(--border);}
-  .day-box.weekend{ color:var(--weekend); }
-  .day-box.holiday{ color:var(--holiday); }
-  .day-box.today{ background:var(--today); color:var(--bg); }
-  .day-box.empty{ visibility:hidden; cursor:default;}
-  .dot{ position:absolute; bottom:2px; width:5px; height:5px; border-radius:50%; background:var(--clock); left:50%; transform:translateX(-50%); display:none;}
-  .dot.show{ display:block; }
-  .bottombar{ display:flex; align-items:center; justify-content:space-between; margin-top:10px; font-size:11px; font-weight:bold;}
-  .bottombar span{ cursor:pointer; padding:4px 8px; border-radius:6px; }
-  .bottombar span:hover{ background:#2a3040; }
-  .bt-today{ color:var(--clock); }
-  .bt-goto{ color:var(--today); }
-  .bt-tools{ color:var(--nav); }
+@font-face{font-family:"Sofia Sans";src:url("fonts/sofia-sans.woff2") format("woff2");font-weight:400 800;font-display:swap}
+@font-face{font-family:"Sofia Sans Extra Condensed";src:url("fonts/sofia-sans-extra-condensed.woff2") format("woff2");font-weight:700 900;font-display:swap}
+:root{
+  --duvar:#C4161C; --yaprak:#FFFFFF; --kat:#CDCDC8; --cilt:#16181D;
+  --zemin:#FFFFFF; --panel:#F3F3F0; --alan:#FFFFFF; --ink:#16181D; --ink2:#575C66; --cizgi:#D6D8DC;
+  --kirmizi:#C4161C; --tatil:#FBE1E1; --mavi:#17479E; --mavi-ink:#FFFFFF; --mavi-acik:#E3EBF8;
+  --dar:"Sofia Sans Extra Condensed","Arial Narrow","Roboto Condensed",Impact,sans-serif;
+  --govde:"Sofia Sans","Segoe UI",system-ui,sans-serif;
+  color-scheme:light;
+}
+:root[data-tema=koyu]{
+  --duvar:#5A0F14; --yaprak:#1D1E23; --kat:#3A3B42; --cilt:#0C0D0F;
+  --zemin:#121316; --panel:#191A1E; --alan:#101114; --ink:#EDEDEA; --ink2:#A6AAB3; --cizgi:#35373E;
+  --kirmizi:#FF7570; --tatil:#45191C; --mavi:#8FB4FF; --mavi-ink:#0D1526; --mavi-acik:#1F2A42;
+  color-scheme:dark;
+}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--zemin);color:var(--ink);font:400 16px/1.5 var(--govde);word-spacing:.06em;overflow-x:clip}
+button,input,select{font:inherit;color:inherit;word-spacing:.12em}
+button{cursor:pointer;touch-action:manipulation}
+h1,h2,h3,p,ul,dl,dd{margin:0;padding:0}
+ul{list-style:none}
+[hidden]{display:none!important}
+:focus-visible{outline:3px solid var(--mavi);outline-offset:2px}
+.gizli{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 
-  .panel{ width:360px; background:var(--card); border-radius:14px; border:1px solid var(--border);
-    box-shadow:0 10px 30px rgba(0,0,0,.4); padding:14px; display:none; }
-  .panel.show{ display:block; }
-  .panel h2{ margin:0 0 10px; font-size:15px; color:var(--title); text-align:center;}
-  .panel-tabs{ display:flex; gap:4px; margin-bottom:10px; flex-wrap:wrap;}
-  .panel-tabs button{ flex:1; min-width:70px; background:#2a3040; color:var(--nav); border:1px solid var(--border);
-    border-radius:6px; padding:6px 4px; font-size:11px; cursor:pointer; }
-  .panel-tabs button.active{ background:var(--clock); color:#111; font-weight:bold; border-color:var(--clock);}
-  .tool-view{ display:none; }
-  .tool-view.active{ display:block; }
+/* Sayfa düzeni: kırmızı duvar | takvim | araçlar */
+.sayfa{display:grid;grid-template-columns:minmax(0,1fr);min-height:100vh}
+.duvar{background:var(--duvar);color:#fff;padding:18px max(18px,env(safe-area-inset-right)) 34px max(18px,env(safe-area-inset-left))}
+.duvar :focus-visible{outline-color:#fff}
+.duvar-ic{max-width:380px;margin-inline:auto}
+.orta,.araclar{padding:26px max(18px,env(safe-area-inset-right)) 30px max(18px,env(safe-area-inset-left))}
+.araclar{background:var(--panel)}
+.orta>*,.araclar>*{max-width:560px;margin-inline:auto}
+@media(min-width:760px){
+  .sayfa{grid-template-columns:340px minmax(0,1fr);grid-template-rows:auto 1fr}
+  .duvar{grid-row:1/3}
+  .duvar-ic{position:sticky;top:18px}
+  .orta,.araclar{padding-inline:28px}
+}
+@media(min-width:1120px){
+  .sayfa{grid-template-columns:348px minmax(0,1fr) minmax(0,1fr);grid-template-rows:none}
+  .duvar{grid-row:auto}
+}
 
-  label{ font-size:12px; color:var(--nav); display:block; margin:6px 0 3px;}
-  input, select, textarea{ width:100%; padding:6px 8px; border-radius:6px; border:1px solid var(--border);
-    background:#1a1e29; color:var(--normal); font-size:13px; font-family:inherit; }
-  .row2{ display:flex; gap:8px; }
-  .row2 > div{ flex:1; }
-  button.action{ margin-top:10px; width:100%; padding:8px; border-radius:6px; border:none;
-    background:var(--clock); color:#111; font-weight:bold; cursor:pointer; font-size:13px;}
-  button.action:hover{ filter:brightness(1.1); }
-  button.secondary{ background:#3a4152; color:var(--normal);}
-  .result{ margin-top:10px; font-size:14px; font-weight:bold; text-align:center; color:var(--title); min-height:20px;}
-  .subtext{ font-size:11px; color:var(--nav); text-align:center; margin-top:4px;}
+/* Üst satır */
+.ust{display:grid;grid-template-columns:1fr auto;align-items:center;gap:0 12px;margin-bottom:14px}
+.ust h1{font:800 19px/1.2 var(--govde)}
+.saat{font:800 46px/1 var(--dar);font-variant-numeric:tabular-nums;letter-spacing:.01em}
+.yer{justify-self:end;font-size:15px}
+.tema{justify-self:end;min-height:36px;padding:4px 12px;border:1.5px solid rgba(255,255,255,.65);border-radius:4px;background:none;color:#fff;font-size:14px;font-weight:600}
+.tema:hover{background:rgba(255,255,255,.15)}
 
-  .calc-display{ width:100%; text-align:right; font-size:26px; font-weight:bold; padding:10px;
-    border-radius:8px; background:#1a1e29; border:1px solid var(--border); color:var(--title);}
-  .calc-expr{ text-align:right; font-size:11px; color:var(--nav); min-height:16px; margin:2px 2px 6px;}
-  .keypad{ display:grid; grid-template-columns:repeat(4,1fr); gap:6px; margin-top:8px;}
-  .keypad button{ padding:12px 0; font-size:15px; border-radius:8px; border:1px solid var(--border);
-    background:#2a3040; color:var(--normal); cursor:pointer;}
-  .keypad button:hover{ background:#343c50;}
-  .keypad button.op{ color:var(--clock); }
-  .keypad button.eq{ grid-column:1/5; background:var(--clock); color:#111; font-weight:bold;}
+/* Takvim yaprağı */
+.yaprak{background:var(--yaprak);color:var(--ink);text-align:center;perspective:900px;
+  box-shadow:0 3px 0 var(--yaprak),0 4px 0 var(--kat),0 7px 0 var(--yaprak),0 8px 0 var(--kat),0 11px 0 var(--yaprak),0 12px 0 var(--kat),0 26px 34px -8px rgba(0,0,0,.45)}
+.cilt{position:relative;background:var(--cilt);color:#fff;font:800 25px/42px var(--dar);letter-spacing:.05em}
+.cilt::before,.cilt::after{content:"";position:absolute;top:13px;width:16px;height:16px;border-radius:50%;background:var(--duvar);box-shadow:inset 0 2px 2px rgba(0,0,0,.45)}
+.cilt::before{left:26px}.cilt::after{right:26px}
+.gun-yuz{border-top:2px dashed var(--kat);padding:8px 14px 10px;transform-origin:top}
+.gun-yuz.cevir{animation:cevir .26s ease-out}
+@keyframes cevir{from{transform:rotateX(-38deg);opacity:.35}}
+.rakam{font:900 168px/.8 var(--dar);font-variant-numeric:lining-nums;padding:14px 0 10px;letter-spacing:-.01em}
+.haftagun{font:800 34px/1 var(--dar)}
+.kizil .rakam,.kizil .haftagun{color:var(--kirmizi)}
+.kunye{font-size:14px;line-height:1.4;color:var(--ink2);margin-top:6px}
+.ozel{font-weight:700;color:var(--kirmizi);font-size:15px;margin-top:4px}
+.cizelge{padding:0 14px 12px}
+.serit{position:relative;height:12px;margin-bottom:9px}
+.serit i{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:var(--yaprak)}
+.serit b{position:absolute;top:-5px;width:4px;height:22px;margin-left:-2px;background:var(--ink);box-shadow:0 0 0 2px var(--yaprak)}
+.vakitler{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+.vakitler li{padding:4px 2px 3px;font-size:14px;line-height:1.25;color:var(--ink2)}
+.vakitler strong{display:block;font:800 27px/1 var(--dar);font-variant-numeric:tabular-nums;color:var(--ink)}
+.vakitler .simdi{background:var(--panel)}
+.vakitler .sirada{background:var(--mavi-acik)}
+.vakitler .sirada,.vakitler .sirada strong{color:var(--mavi)}
+.kalan{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:52px;padding:6px 16px;background:var(--mavi);color:var(--mavi-ink);text-align:left;font-weight:600}
+.kalan strong{font:800 30px/1 var(--dar);font-variant-numeric:tabular-nums;white-space:nowrap}
+.kalan button{min-height:38px;padding:4px 14px;border:0;border-radius:4px;background:var(--mavi-ink);color:var(--mavi);font-weight:700;white-space:nowrap}
+.dipnot{font-size:13px;line-height:1.4;margin-top:26px;color:rgba(255,255,255,.9)}
 
-  .kron-modes{ display:flex; gap:6px; margin-bottom:10px;}
-  .kron-modes button{ flex:1; }
-  .kron-display{ text-align:center; font-size:30px; font-weight:bold; color:var(--title); margin:10px 0; letter-spacing:2px;}
-  .kron-btns{ display:flex; gap:6px; }
-  .kron-btns button{ flex:1; padding:8px; border-radius:6px; border:none; cursor:pointer; font-weight:bold;}
-  .btn-start{ background:var(--vPassed); color:#111;}
-  .btn-stop{ background:var(--weekend); color:#fff;}
-  .btn-lap{ background:#3a4152; color:var(--normal);}
-  .lap-list{ max-height:110px; overflow:auto; margin-top:10px; font-size:12px; color:var(--nav);}
-  .lap-list div{ display:flex; justify-content:space-between; padding:3px 4px; border-bottom:1px solid #333a4a;}
+/* Ay */
+.ay-bar{display:grid;grid-template-columns:44px minmax(0,1fr) 88px 44px;gap:6px;align-items:center;margin-bottom:12px}
+.ay-bar select,.ay-bar input{height:44px;width:100%;border:1.5px solid transparent;border-radius:4px;background:none;font:800 30px/1 var(--dar);padding:0 6px}
+.ay-bar select{cursor:pointer}
+.ay-bar option{font:400 16px var(--govde);background:var(--alan)}
+.ay-bar input{appearance:textfield;-moz-appearance:textfield;text-align:center}
+.ay-bar input::-webkit-inner-spin-button{display:none}
+.ay-bar select:hover,.ay-bar input:hover{border-color:var(--cizgi)}
+.ok{height:44px;border:1.5px solid var(--cizgi);border-radius:4px;background:none;display:grid;place-items:center}
+.ok:hover{border-color:var(--mavi);color:var(--mavi)}
+.ok svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+.hafta,.gunler{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
+.hafta{border-bottom:2px solid var(--ink);padding-bottom:4px;font-size:14px;font-weight:700;text-align:center}
+.hafta span:nth-child(n+6){color:var(--kirmizi)}
+.gunler{gap:3px;padding-top:6px}
+.gunler button{position:relative;height:50px;border:0;border-radius:4px;background:none;font:700 25px/1 var(--dar);font-variant-numeric:lining-nums}
+.gunler button:hover{background:var(--panel)}
+.gunler .sonu{color:var(--kirmizi)}
+.gunler .tatil{color:var(--kirmizi);background:var(--tatil)}
+.gunler .yarim{color:var(--kirmizi);background:linear-gradient(135deg,transparent 50%,var(--tatil) 50%)}
+.gunler .bugun{background:var(--duvar);color:#fff}
+.gunler [aria-pressed=true]{box-shadow:inset 0 0 0 3px var(--mavi)}
+.gunler .bugun[aria-pressed=true]{box-shadow:inset 0 0 0 3px var(--duvar),inset 0 0 0 5px #fff}
+.gunler .notlu::after{content:"";position:absolute;left:50%;bottom:6px;width:7px;height:7px;margin-left:-3.5px;border-radius:50%;background:var(--mavi)}
+.gunler .bugun.notlu::after{background:#fff}
+.tatiller{margin-top:12px;font-size:15px}
+.tatiller li{display:flex;gap:10px;padding:3px 0}
+.tatiller b{flex:0 0 74px;color:var(--kirmizi)}
+.tatiller .bilgi{color:var(--ink2);font-size:14px}
 
-  .yol-row{ display:flex; align-items:center; gap:6px; margin-bottom:8px; }
-  .yol-row label{ width:60px; margin:0; font-size:12px;}
-  .yol-row input{ width:60px; }
-  .yol-unit{ font-size:12px; color:var(--nav); width:34px;}
-  .yol-btns{ display:flex; gap:6px; margin-top:6px;}
-  .yol-btns button{ flex:1; font-size:11px; padding:8px 2px; border-radius:6px; border:1px solid var(--border);
-    background:#2a3040; color:var(--normal); cursor:pointer;}
+/* Notlar */
+h2{font:800 30px/1.05 var(--dar)}
+.notlar{margin-top:26px;border-top:2px solid var(--ink);padding-top:16px}
+.not-liste{margin:8px 0 12px}
+.not-liste li{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--cizgi)}
+.not-liste time{font:800 23px/1 var(--dar);color:var(--mavi)}
+.not-liste p{overflow-wrap:anywhere;white-space:pre-wrap;line-height:1.35}
+.not-liste small{display:block;font-size:13px;color:var(--ink2)}
+.not-liste .bos{display:block;color:var(--ink2);border:0}
+.sade{min-height:40px;padding:4px 8px;border:0;background:none;color:var(--mavi);font-weight:700;font-size:15px;border-radius:4px}
+.sade:hover{text-decoration:underline}
+.not-form{display:grid;grid-template-columns:minmax(0,1fr) 116px;gap:8px}
+.not-form .dugmeler{grid-column:1/-1;display:flex;gap:8px;align-items:center}
 
-  .modal-overlay{ position:fixed; inset:0; background:rgba(0,0,0,.55); display:none;
-    align-items:center; justify-content:center; z-index:50;}
-  .modal-overlay.show{ display:flex; }
-  .modal{ width:380px; max-width:92vw; background:var(--bg); border:1px solid var(--border);
-    border-radius:12px; padding:16px; box-shadow:0 20px 50px rgba(0,0,0,.5); }
-  .modal h3{ margin:0 0 10px; color:var(--title); font-size:15px;}
-  .note-list{ max-height:150px; overflow:auto; border:1px solid var(--border); border-radius:6px;
-    background:#1a1e29; margin-bottom:10px; }
-  .note-list div{ padding:6px 8px; font-size:12px; cursor:pointer; border-bottom:1px solid #2a3040; color:var(--normal);}
-  .note-list div:hover{ background:#2a3040; }
-  .note-list div.sel{ background:#33405a; }
-  .modal-btns{ display:flex; gap:6px; margin-top:10px; }
-  .modal-btns button{ flex:1; padding:7px; border-radius:6px; border:none; cursor:pointer; font-size:12px; font-weight:bold;}
-  .b-add{ background:var(--clock); color:#111;}
-  .b-del{ background:var(--weekend); color:#fff;}
-  .b-close{ background:#3a4152; color:var(--normal);}
+/* Form parçaları */
+.alan{display:block;font-size:15px;font-weight:600}
+.alan input,.alan select,.not-form input,dialog input{display:block;width:100%;height:46px;margin-top:4px;padding:0 12px;border:1.5px solid var(--cizgi);border-radius:4px;background:var(--alan);font-weight:500;font-size:16px}
+.alan input:hover,.alan select:hover,.not-form input:hover{border-color:var(--ink2)}
+.alan input:focus,.alan select:focus,.not-form input:focus,dialog input:focus{outline:3px solid var(--mavi);outline-offset:-2px}
+input::placeholder{color:var(--ink2);opacity:.75}
+.birimli{position:relative;display:block}
+.birimli input{padding-right:52px}
+.birimli span{position:absolute;right:12px;bottom:0;line-height:46px;font-size:15px;font-weight:500;color:var(--ink2);pointer-events:none}
+.sira{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:10px;align-items:end}
+.ana{min-height:46px;padding:6px 20px;border:0;border-radius:4px;background:var(--mavi);color:var(--mavi-ink);font-weight:700}
+.ana:hover{filter:brightness(1.12)}
+.ikinci{min-height:46px;padding:6px 16px;border:1.5px solid var(--cizgi);border-radius:4px;background:var(--alan);font-weight:700}
+.ikinci:hover{border-color:var(--ink2)}
+.ana:disabled,.ikinci:disabled{opacity:.45;cursor:default;filter:none}
+.secenek{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);border:0;margin:0;padding:0;gap:0}
+.secenek legend{font-size:15px;font-weight:600;padding:0;margin-bottom:4px}
+.secenek label{position:relative;display:grid;place-items:center;min-height:46px;padding:4px 6px;border:1.5px solid var(--cizgi);background:var(--alan);font-size:15px;font-weight:600;line-height:1.2;text-align:center;cursor:pointer;margin-left:-1.5px}
+.secenek label:first-of-type{border-radius:4px 0 0 4px;margin-left:0}
+.secenek label:last-of-type{border-radius:0 4px 4px 0}
+.secenek input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+.secenek label:has(:checked){background:var(--mavi);border-color:var(--mavi);color:var(--mavi-ink);z-index:1}
+.secenek label:has(:focus-visible){outline:3px solid var(--mavi);outline-offset:2px;z-index:2}
 
-  .alert-box{ position:fixed; top:16px; right:16px; background:var(--today); color:#111; padding:14px 18px;
-    border-radius:10px; font-weight:bold; font-size:14px; box-shadow:0 10px 30px rgba(0,0,0,.5); z-index:100;
-    max-width:300px; display:none; }
-  .alert-box.show{ display:block; }
-  .alert-box button{ display:block; margin-top:8px; background:#1a1e29; color:#fff; border:none; padding:6px 10px;
-    border-radius:6px; cursor:pointer; }
+/* Araçlar */
+.sekmeler{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin:12px auto 22px}
+.sekmeler button{min-height:46px;padding:2px;border:1.5px solid var(--cizgi);border-radius:4px;background:var(--alan);font:700 19px/1 var(--dar)}
+.sekmeler button:hover{border-color:var(--ink2)}
+.sekmeler [aria-selected=true]{background:var(--ink);border-color:var(--ink);color:var(--zemin)}
+.arac{display:grid;gap:14px}
+.arac h3{font-size:20px;font-weight:800;line-height:1.2}
+.sonuc{border-top:2px solid var(--ink);padding-top:12px;min-height:86px}
+.sonuc .buyuk{font:800 48px/1 var(--dar);font-variant-numeric:lining-nums;overflow-wrap:anywhere}
+.sonuc .ipucu{color:var(--ink2)}
+.sonuc .hata{color:var(--kirmizi);font-weight:600}
+.sonuc dl{margin-top:10px}
+.sonuc dl div{display:flex;justify-content:space-between;gap:14px;padding:5px 0;border-top:1px solid var(--cizgi)}
+.sonuc dt{color:var(--ink2)}
+.sonuc dd{font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
+.aciklama{font-size:14px;color:var(--ink2)}
 
-  ::-webkit-scrollbar{ width:8px; }
-  ::-webkit-scrollbar-thumb{ background:#3a4152; border-radius:4px; }
+.ekran{border:1.5px solid var(--cizgi);border-radius:4px;background:var(--alan);padding:8px 14px 10px}
+.ekran output{display:block;min-height:22px;text-align:right;font-size:15px;color:var(--ink2);overflow-wrap:anywhere}
+.ekran output.hata{color:var(--kirmizi);font-weight:600}
+.ekran input{display:block;width:100%;border:0;background:none;text-align:right;font:800 46px/1.1 var(--dar);font-variant-numeric:lining-nums;padding:0;outline:0}
+.ekran:focus-within{border-color:var(--mavi)}
+.tuslar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.tuslar button{height:48px;border:1.5px solid var(--cizgi);border-radius:4px;background:var(--alan);font:700 27px/1 var(--dar)}
+.tuslar button:hover{border-color:var(--ink2)}
+.tuslar button:active{background:var(--mavi-acik)}
+.tuslar .islem,.tuslar .esit{font:600 28px/1 var(--govde)}
+.tuslar .islem{color:var(--mavi)}
+.tuslar .sil{color:var(--kirmizi)}
+.tuslar .esit{grid-column:1/-1;background:var(--mavi);border-color:var(--mavi);color:var(--mavi-ink)}
+
+.sayac{font:800 84px/1 var(--dar);font-variant-numeric:tabular-nums;text-align:center;padding:10px 0 4px}
+.sayac.uzun{font-size:68px}
+.turlar{max-height:240px;overflow:auto}
+.turlar li{display:grid;grid-template-columns:1fr 1fr 1fr;padding:6px 2px;border-bottom:1px solid var(--cizgi);font-variant-numeric:tabular-nums}
+.turlar span:nth-child(n+2){text-align:right}
+.turlar span:first-child{color:var(--ink2)}
+.hedefler li{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;border-bottom:1px solid var(--cizgi)}
+.hedefler .ac{min-height:52px;padding:6px 0;border:0;background:none;text-align:left;line-height:1.3;overflow-wrap:anywhere}
+.hedefler .ac b{display:block}
+.hedefler .ac:hover b{color:var(--mavi)}
+.hedefler .ac span{font-size:14px;color:var(--ink2)}
+.bki-cizgi{position:relative;display:grid;grid-template-columns:18.5fr 6.5fr 5fr 10fr;gap:2px;margin:14px 0 4px;font-size:13px;color:var(--ink2)}
+.bki-cizgi span{border-top:10px solid var(--cizgi);padding-top:4px;line-height:1.2}
+.bki-cizgi span.secili{border-color:var(--mavi);color:var(--ink);font-weight:700}
+.bki-cizgi i{position:absolute;top:-6px;width:4px;height:22px;margin-left:-2px;background:var(--ink);box-shadow:0 0 0 2px var(--panel)}
+
+/* Uyarılar */
+.bildirimler{position:fixed;z-index:20;top:max(14px,env(safe-area-inset-top));right:14px;left:14px;display:grid;gap:8px;justify-items:end;pointer-events:none}
+.bildirimler>div{pointer-events:auto;display:flex;align-items:center;gap:14px;width:min(100%,400px);padding:12px 12px 12px 18px;border-radius:4px;background:var(--ink);color:var(--zemin);box-shadow:0 12px 30px rgba(0,0,0,.35);overflow-wrap:anywhere}
+.bildirimler>div>span{flex:1}
+.bildirimler .alarm{background:var(--duvar);color:#fff;font-weight:700;font-size:18px}
+.bildirimler button{min-height:42px;padding:4px 14px;border:0;border-radius:4px;background:var(--zemin);color:var(--ink);font-weight:700}
+dialog{width:min(92vw,380px);border:0;border-radius:4px;padding:22px;background:var(--zemin);color:var(--ink);box-shadow:0 24px 60px rgba(0,0,0,.5)}
+dialog::backdrop{background:rgba(0,0,0,.6)}
+dialog p{margin:6px 0 12px;color:var(--ink2)}
+dialog .hata{min-height:24px;margin:6px 0;color:var(--kirmizi);font-weight:600}
+dialog .dugmeler{display:flex;gap:8px;justify-content:flex-end}
+
+footer{margin-top:34px;font-size:14px;color:var(--ink2)}
+footer a{color:var(--mavi)}
+.alt-gezinme{display:none}
+@media(max-width:759px){
+  body{padding-bottom:calc(56px + env(safe-area-inset-bottom))}
+  .alt-gezinme{position:fixed;z-index:10;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(4,1fr);background:var(--zemin);border-top:2px solid var(--ink);padding-bottom:env(safe-area-inset-bottom)}
+  .alt-gezinme a{display:grid;place-items:center;height:54px;font:700 21px/1 var(--dar);color:inherit;text-decoration:none}
+  .alt-gezinme a:active{background:var(--mavi-acik)}
+  .araclar,.orta,.notlar{scroll-margin-top:0}
+}
+@media(min-width:1120px) and (max-width:1300px){.sekmeler button{font-size:17px}}
+@media(max-width:400px){.sekmeler button{font-size:17px}.sayac{font-size:70px}.sayac.uzun{font-size:58px}}
+@media(max-width:350px){.sekmeler{gap:3px}.sekmeler button{font-size:14px;padding:0}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media(prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
 </style>
 </head>
 <body>
+<div class="sayfa">
 
-<div class="widget" id="mainWidget">
-  <div class="topbar">
-    <div class="navbtn" id="btnPrev">‹</div>
-    <div class="title" id="titleCtrl">-</div>
-    <div class="navbtn" id="btnNext">›</div>
+<section class="duvar" id="gun" aria-label="Seçili günün yaprağı">
+  <div class="duvar-ic">
+    <header class="ust">
+      <h1>Takvim ve Araçlar</h1>
+      <button class="tema" id="temaBtn" type="button">Koyu tema</button>
+      <div class="saat" id="saat" role="timer" aria-label="Saat">00:00:00</div>
+      <div class="yer">Batman</div>
+    </header>
+    <article class="yaprak" id="yaprak">
+      <div class="cilt" id="yAy"></div>
+      <div class="gun-yuz" id="gunYuz">
+        <div class="rakam" id="yRakam"></div>
+        <div class="haftagun" id="yGun"></div>
+        <p class="ozel" id="yOzel" hidden></p>
+        <p class="kunye" id="yKunye"></p>
+      </div>
+      <div class="cizelge">
+        <div class="serit" id="serit" aria-hidden="true"></div>
+        <ul class="vakitler" id="vakitler" aria-label="Namaz vakitleri"></ul>
+      </div>
+      <div class="kalan" id="kalan"></div>
+    </article>
+    <p class="dipnot" id="vakitNot"></p>
   </div>
-  <div class="clock" id="clockCtrl">00:00:00</div>
-  <hr class="sep">
-  <div class="vakit-date" id="vakitTarihCtrl"></div>
-  <div class="vakit-grid" id="vakitGrid"></div>
-  <div class="geri-sayim" id="geriSayimCtrl">Hesaplanıyor...</div>
-  <hr class="sep">
-  <div class="weekdays">
-    <div>Pzt</div><div>Sal</div><div>Çar</div><div>Per</div><div>Cum</div><div>Cmt</div><div>Paz</div>
+</section>
+
+<main class="orta" id="takvim">
+  <section aria-label="Aylık takvim">
+    <div class="ay-bar">
+      <button class="ok" id="ayGeri" type="button" aria-label="Önceki ay"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <select id="aySec" aria-label="Ay"></select>
+      <input id="yilSec" type="number" inputmode="numeric" min="1900" max="2200" aria-label="Yıl">
+      <button class="ok" id="ayIleri" type="button" aria-label="Sonraki ay"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+    </div>
+    <div class="hafta" aria-hidden="true"><span>Pzt</span><span>Sal</span><span>Çar</span><span>Per</span><span>Cum</span><span>Cmt</span><span>Paz</span></div>
+    <div class="gunler" id="gunler"></div>
+    <ul class="tatiller" id="tatiller"></ul>
+  </section>
+
+  <section class="notlar" id="notlar">
+    <h2 id="notBaslik"></h2>
+    <ul class="not-liste" id="notListe"></ul>
+    <form class="not-form" id="notForm" autocomplete="off">
+      <input id="notMetin" type="text" maxlength="500" placeholder="Not yazın" aria-label="Not metni">
+      <input id="notSaat" type="time" aria-label="Hatırlatma saati">
+      <div class="dugmeler">
+        <button class="ana" id="notKaydet" type="submit">Notu ekle</button>
+        <button class="sade" id="notVazgec" type="button" hidden>Vazgeç</button>
+      </div>
+    </form>
+    <p class="aciklama" style="margin-top:10px">Saat verirseniz o saatte sesli uyarı çıkar. Uyarının çalması için sayfanın açık kalması gerekir.</p>
+  </section>
+</main>
+
+<section class="araclar" id="araclar">
+  <h2>Araçlar</h2>
+  <div class="sekmeler" id="sekmeler" role="tablist" aria-label="Araçlar"></div>
+
+  <div class="arac" data-arac="hesap">
+    <h3>Hesap makinesi</h3>
+    <div class="ekran"><output id="hmUst" for="hmEkran"></output><input id="hmEkran" type="text" inputmode="none" value="" placeholder="0" aria-label="İşlem" autocomplete="off" spellcheck="false"></div>
+    <div class="tuslar" id="hmTuslar"></div>
   </div>
-  <div class="days" id="daysGrid"></div>
-  <div class="bottombar">
-    <span class="bt-today" id="btnToday">● Bugün</span>
-    <span class="bt-tools" id="btnAraclar">🧰 Araçlar</span>
-    <span class="bt-goto" id="btnGoto">Tarihe Git</span>
+
+  <div class="arac" data-arac="yuzde" hidden>
+    <h3>Yüzde hesabı</h3>
+    <label class="alan">İşlem
+      <select id="yzTip">
+        <option value="pay">Bir sayının yüzdesi kaç eder?</option>
+        <option value="oran">Bir sayı, diğerinin yüzde kaçı?</option>
+        <option value="zam">Yüzde zam ekle</option>
+        <option value="indirim">Yüzde indirim uygula</option>
+      </select></label>
+    <div class="sira">
+      <label class="alan"><span id="yzXAd">Sayı</span><input id="yzX" type="text" inputmode="decimal"></label>
+      <label class="alan"><span id="yzYAd">Yüzde (%)</span><input id="yzY" type="text" inputmode="decimal"></label>
+    </div>
+    <div class="sonuc" id="yzSonuc" aria-live="polite"></div>
   </div>
+
+  <div class="arac" data-arac="kdv" hidden>
+    <h3>KDV hesabı</h3>
+    <label class="alan">Tutar<span class="birimli"><input id="kdvTutar" type="text" inputmode="decimal"><span>₺</span></span></label>
+    <fieldset class="secenek"><legend>Bu tutar</legend>
+      <label><input type="radio" name="kdvYon" value="haric" checked>KDV hariç</label>
+      <label><input type="radio" name="kdvYon" value="dahil">KDV dahil</label>
+    </fieldset>
+    <fieldset class="secenek"><legend>KDV oranı</legend>
+      <label><input type="radio" name="kdvOran" value="1">%1</label>
+      <label><input type="radio" name="kdvOran" value="10">%10</label>
+      <label><input type="radio" name="kdvOran" value="20" checked>%20</label>
+      <label><input type="radio" name="kdvOran" value="diger">Diğer</label>
+    </fieldset>
+    <label class="alan" id="kdvDigerAlan" hidden>Oran<span class="birimli"><input id="kdvDiger" type="text" inputmode="decimal"><span>%</span></span></label>
+    <div class="sonuc" id="kdvSonuc" aria-live="polite"></div>
+  </div>
+
+  <div class="arac" data-arac="bki" hidden>
+    <h3>Beden kitle indeksi</h3>
+    <div class="sira">
+      <label class="alan">Boy<span class="birimli"><input id="bkiBoy" type="text" inputmode="decimal"><span>cm</span></span></label>
+      <label class="alan">Kilo<span class="birimli"><input id="bkiKilo" type="text" inputmode="decimal"><span>kg</span></span></label>
+    </div>
+    <div class="sonuc" id="bkiSonuc" aria-live="polite"></div>
+    <p class="aciklama">Kilonun, metre cinsinden boyun karesine bölümüdür. Sınıflar yetişkinler içindir; çocuklarda ve gebelikte kullanılmaz.</p>
+  </div>
+
+  <div class="arac" data-arac="birim" hidden>
+    <h3>Birim çevirme</h3>
+    <fieldset class="secenek"><legend class="gizli">Tür</legend>
+      <label><input type="radio" name="brTur" value="uzunluk" checked>Uzunluk</label>
+      <label><input type="radio" name="brTur" value="agirlik">Ağırlık</label>
+      <label><input type="radio" name="brTur" value="sicaklik">Sıcaklık</label>
+    </fieldset>
+    <label class="alan">Değer<input id="brDeger" type="text" inputmode="decimal" value="1"></label>
+    <div class="sira" style="grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);grid-auto-flow:row">
+      <label class="alan">Birimden<select id="brKaynak"></select></label>
+      <button class="ikinci" id="brDegis" type="button" aria-label="Birimleri yer değiştir">⇄</button>
+      <label class="alan">Birime<select id="brHedef"></select></label>
+    </div>
+    <div class="sonuc" id="brSonuc" aria-live="polite"></div>
+  </div>
+
+  <div class="arac" data-arac="tarih" hidden>
+    <h3>İki tarih arası</h3>
+    <div class="sira">
+      <label class="alan">Başlangıç<input id="trBas" type="date"></label>
+      <label class="alan">Bitiş<input id="trBit" type="date"></label>
+    </div>
+    <div class="sonuc" id="trSonuc" aria-live="polite"></div>
+  </div>
+
+  <div class="arac" data-arac="hedef" hidden>
+    <h3>Bir tarihe kalan süre</h3>
+    <label class="alan">Hedefin adı<input id="hdAd" type="text" maxlength="80"></label>
+    <label class="alan">Tarih ve saat<input id="hdZaman" type="datetime-local"></label>
+    <button class="ana" id="hdKaydet" type="button">Hedefi kaydet</button>
+    <div class="sonuc" id="hdSonuc"></div>
+    <div id="hdKayitli" hidden><h3>Kayıtlı hedefler</h3><ul class="hedefler" id="hdListe"></ul></div>
+  </div>
+
+  <div class="arac" data-arac="kronometre" hidden>
+    <h3>Kronometre</h3>
+    <div class="sayac" id="krEkran" role="timer">00:00,00</div>
+    <div class="sira">
+      <button class="ana" id="krBasla" type="button">Başlat</button>
+      <button class="ikinci" id="krTur" type="button" disabled>Tur</button>
+      <button class="ikinci" id="krSifirla" type="button" disabled>Sıfırla</button>
+    </div>
+    <ul class="turlar" id="krTurlar"></ul>
+  </div>
+
+  <div class="arac" data-arac="sayac" hidden>
+    <h3>Geri sayım</h3>
+    <label class="alan">Ne için?<input id="gsAd" type="text" maxlength="80" placeholder="Örneğin yemek"></label>
+    <div class="sira">
+      <label class="alan">Saat<input id="gsSa" type="number" inputmode="numeric" min="0" max="99" value="0"></label>
+      <label class="alan">Dakika<input id="gsDk" type="number" inputmode="numeric" min="0" max="999" value="5"></label>
+      <label class="alan">Saniye<input id="gsSn" type="number" inputmode="numeric" min="0" max="999" value="0"></label>
+    </div>
+    <div class="sira" id="gsHazir"></div>
+    <div class="sayac" id="gsEkran" role="timer">00:05:00</div>
+    <div class="sira">
+      <button class="ana" id="gsBasla" type="button">Başlat</button>
+      <button class="ikinci" id="gsSifirla" type="button">Sıfırla</button>
+    </div>
+  </div>
+
+  <div class="arac" data-arac="yol" hidden>
+    <h3>Yol, hız ve süre</h3>
+    <fieldset class="secenek"><legend>Ne hesaplansın?</legend>
+      <label><input type="radio" name="ylNe" value="sure" checked>Süre</label>
+      <label><input type="radio" name="ylNe" value="hiz">Hız</label>
+      <label><input type="radio" name="ylNe" value="mesafe">Mesafe</label>
+    </fieldset>
+    <div class="sira" id="ylMesafe">
+      <label class="alan">Mesafe<span class="birimli"><input id="ylKm" type="text" inputmode="decimal"><span>km</span></span></label>
+      <label class="alan"><span class="gizli">Mesafe, metre</span><span class="birimli"><input id="ylM" type="text" inputmode="decimal"><span>m</span></span></label>
+    </div>
+    <div id="ylHizAlan"><label class="alan">Ortalama hız<span class="birimli"><input id="ylHiz" type="text" inputmode="decimal"><span>km/sa</span></span></label></div>
+    <div class="sira" id="ylSure">
+      <label class="alan">Süre<span class="birimli"><input id="ylSa" type="text" inputmode="decimal"><span>sa</span></span></label>
+      <label class="alan"><span class="gizli">Süre, dakika</span><span class="birimli"><input id="ylDk" type="text" inputmode="decimal"><span>dk</span></span></label>
+      <label class="alan"><span class="gizli">Süre, saniye</span><span class="birimli"><input id="ylSn" type="text" inputmode="decimal"><span>sn</span></span></label>
+    </div>
+    <div class="sonuc" id="ylSonuc" aria-live="polite"></div>
+    <button class="ikinci" id="ylTemizle" type="button">Temizle</button>
+  </div>
+
+  <footer>
+    <p>Notlar, hedefler ve seçtiğiniz tema yalnız bu tarayıcıda saklanır, hiçbir yere gönderilmez.</p>
+    <p><a href="https://github.com/halilbayhann/Takvim-araclar">Kaynak kodu GitHub'da</a></p>
+  </footer>
+</section>
 </div>
 
-<div class="panel" id="toolsPanel">
-  <h2>🧰 Araçlar Paketi</h2>
-  <div class="panel-tabs">
-    <button data-tool="calc" class="active">Hesap Mak.</button>
-    <button data-tool="kron">Kronometre</button>
-    <button data-tool="yol">Yol Hesap.</button>
-    <button data-tool="zaman">Zaman Hesap.</button>
-  </div>
+<nav class="alt-gezinme" aria-label="Bölümler"><a href="#gun">Gün</a><a href="#takvim">Takvim</a><a href="#notlar">Notlar</a><a href="#araclar">Araçlar</a></nav>
+<div class="bildirimler" id="bildirimler" role="alert"></div>
 
-  <div class="tool-view active" id="tool-calc">
-    <div class="panel-tabs" id="calcSubTabs">
-      <button data-sub="hesap" class="active">Hesap</button>
-      <button data-sub="bki">BKİ</button>
-      <button data-sub="yuzde">Yüzde</button>
-      <button data-sub="kdv">KDV</button>
-      <button data-sub="tarih">Tarih</button>
-      <button data-sub="birim">Birim</button>
-    </div>
-
-    <div class="tool-view active" id="calc-hesap">
-      <div class="calc-expr" id="calcExprLbl">&nbsp;</div>
-      <input class="calc-display" id="calcDisplay" value="0">
-      <div class="keypad" id="calcKeypad"></div>
-    </div>
-
-    <div class="tool-view" id="calc-bki">
-      <label>Boy (cm)</label><input id="bmiBoy" type="text" inputmode="decimal">
-      <label>Kilo (kg)</label><input id="bmiKilo" type="text" inputmode="decimal">
-      <button class="action" id="btnBmi">Hesapla</button>
-      <div class="result" id="bmiSonuc"></div>
-      <div class="subtext" id="bmiKategori"></div>
-      <div class="subtext">Hesap: Kilo ÷ Boy²(m) · 18.5 altı Zayıf · 18.5-24.9 Normal · 25-29.9 Fazla Kilolu · 30+ Obez</div>
-    </div>
-
-    <div class="tool-view" id="calc-yuzde">
-      <label>İşlem</label>
-      <select id="yuzdeTip">
-        <option value="1">X'in %Y'si kaçtır?</option>
-        <option value="2">X, Y'nin yüzde kaçıdır?</option>
-        <option value="3">X'e %Y zam/indirim</option>
-      </select>
-      <div class="row2">
-        <div><label>X değeri</label><input id="yuzdeX" type="text" inputmode="decimal"></div>
-        <div><label>Y (%)</label><input id="yuzdeY" type="text" inputmode="decimal"></div>
-      </div>
-      <button class="action" id="btnYuzde">Hesapla</button>
-      <div class="result" id="yuzdeSonuc"></div>
-      <div class="subtext" id="yuzdeAciklama"></div>
-    </div>
-
-    <div class="tool-view" id="calc-kdv">
-      <label>Tutar (₺)</label><input id="kdvTutar" type="text" inputmode="decimal">
-      <label>KDV Oranı (%)</label>
-      <div class="row2">
-        <div>
-          <select id="kdvOranListe">
-            <option>1</option><option>10</option><option selected>20</option><option>Manuel</option>
-          </select>
-        </div>
-        <div><input id="kdvManuel" type="text" inputmode="decimal" disabled placeholder="Manuel oran"></div>
-      </div>
-      <label>Tutar Türü</label>
-      <select id="kdvTip">
-        <option value="1">KDV Hariç (üzerine ekle)</option>
-        <option value="2">KDV Dahil (içinden ayır)</option>
-      </select>
-      <button class="action" id="btnKdv">Hesapla</button>
-      <div class="subtext" id="kdvHaricLbl">KDV Hariç: --</div>
-      <div class="subtext" id="kdvMiktarLbl">KDV Tutarı: --</div>
-      <div class="result" id="kdvToplamLbl"></div>
-      <div class="subtext">Hesap: Hariç × Oran = KDV; Hariç + KDV = Dahil</div>
-    </div>
-
-    <div class="tool-view" id="calc-tarih">
-      <label>Başlangıç Tarihi</label><input id="tarihBas" type="date">
-      <label>Bitiş Tarihi</label><input id="tarihBit" type="date">
-      <button class="action" id="btnTarih">Hesapla</button>
-      <div class="result" id="tarihSonuc"></div>
-      <div class="subtext" id="tarihDetay" style="white-space:pre-line;"></div>
-    </div>
-
-    <div class="tool-view" id="calc-birim">
-      <label>Kategori</label>
-      <select id="birimKategori">
-        <option>Uzunluk</option><option>Ağırlık</option><option>Sıcaklık</option>
-      </select>
-      <label>Değer</label><input id="birimDeger" type="text" inputmode="decimal" value="1">
-      <div class="row2">
-        <div><label>Birimden</label><select id="birimFrom"></select></div>
-        <div><label>Birime</label><select id="birimTo"></select></div>
-      </div>
-      <button class="action" id="btnBirim">Çevir</button>
-      <div class="result" id="birimSonuc"></div>
-    </div>
-  </div>
-
-  <div class="tool-view" id="tool-kron">
-    <div class="kron-modes">
-      <button id="btnModeSW" class="active">Kronometre</button>
-      <button id="btnModeCD">Geri Sayım</button>
-    </div>
-
-    <div id="kronSW">
-      <div class="kron-display" id="swDisplay">00:00.00</div>
-      <div class="kron-btns">
-        <button class="btn-start" id="btnSWStartStop">Başlat</button>
-        <button class="btn-lap" id="btnSWLap">Tur</button>
-        <button class="btn-lap" id="btnSWReset">Sıfırla</button>
-      </div>
-      <div class="lap-list" id="swLapList"></div>
-    </div>
-
-    <div id="kronCD" style="display:none;">
-      <label>Geri Sayım Adı</label><input id="cdName" type="text" placeholder="ör. Yemek pişirme">
-      <div class="row2">
-        <div><label>Saat</label><input id="cdH" type="number" min="0" value="0"></div>
-        <div><label>Dakika</label><input id="cdM" type="number" min="0" value="5"></div>
-        <div><label>Saniye</label><input id="cdS" type="number" min="0" value="0"></div>
-      </div>
-      <div class="kron-display" id="cdDisplay">00:05:00</div>
-      <div class="kron-btns">
-        <button class="btn-start" id="btnCDStartStop">Başlat</button>
-        <button class="btn-lap" id="btnCDReset">Sıfırla</button>
-      </div>
-    </div>
-  </div>
-
-  <div class="tool-view" id="tool-yol">
-    <div class="yol-row">
-      <label>Mesafe</label>
-      <input id="yolKM" type="text" inputmode="decimal" placeholder="km">
-      <span class="yol-unit">km</span>
-      <input id="yolM" type="text" inputmode="decimal" placeholder="m">
-      <span class="yol-unit">m</span>
-    </div>
-    <div class="yol-row">
-      <label>Hız</label>
-      <input id="yolHiz" type="text" inputmode="decimal" placeholder="km/s">
-      <span class="yol-unit">km/s</span>
-    </div>
-    <div class="yol-row">
-      <label>Süre</label>
-      <input id="yolSaat" type="text" inputmode="decimal" placeholder="sa">
-      <span class="yol-unit">sa</span>
-      <input id="yolDk" type="text" inputmode="decimal" placeholder="dk">
-      <span class="yol-unit">dk</span>
-      <input id="yolSn" type="text" inputmode="decimal" placeholder="sn">
-      <span class="yol-unit">sn</span>
-    </div>
-    <div class="yol-btns">
-      <button id="btnYolHiz">Hızı Bul</button>
-      <button id="btnYolSure">Süreyi Bul</button>
-      <button id="btnYolMesafe">Mesafeyi Bul</button>
-    </div>
-    <hr class="sep">
-    <div class="result" id="yolResult">İki değeri girip butona basın.</div>
-    <button class="action secondary" id="btnYolTemizle">Temizle</button>
-  </div>
-
-  <div class="tool-view" id="tool-zaman">
-    <label>Hedef Tarih / Saat</label>
-    <input id="zamanDT" type="datetime-local">
-    <label>Hedef Adı</label>
-    <div class="row2">
-      <div><input id="zamanName" type="text" value="Yeni Hedef"></div>
-      <div style="flex:0 0 90px;"><button class="action" id="btnZamanKaydet" style="margin-top:0;">Kaydet</button></div>
-    </div>
-    <label>Kayıtlı Hedefler</label>
-    <select id="zamanList" size="4" style="height:80px;"></select>
-    <div class="row2" style="margin-top:6px;">
-      <button class="action secondary" id="btnZamanYukle" style="margin-top:0;">Yükle</button>
-      <button class="action secondary" id="btnZamanSil" style="margin-top:0;">Seçileni Sil</button>
-    </div>
-    <hr class="sep">
-    <div class="subtext" id="zamanHeader" style="font-weight:bold;color:var(--clock);"></div>
-    <div class="result" id="zamanMain" style="white-space:pre-line;"></div>
-    <div class="subtext" id="zamanTotal" style="white-space:pre-line;"></div>
-  </div>
-</div>
-
-<div class="modal-overlay" id="noteOverlay">
-  <div class="modal">
-    <h3 id="noteTitle">Notlar</h3>
-    <div class="note-list" id="noteList"></div>
-    <label>Not metni</label>
-    <textarea id="noteText" rows="3"></textarea>
-    <div class="row2" style="margin-top:8px;">
-      <div><label>Saat</label><input id="noteHour" type="number" min="0" max="23" placeholder="sa"></div>
-      <div><label>Dakika</label><input id="noteMin" type="number" min="0" max="59" placeholder="dk"></div>
-    </div>
-    <div class="subtext">Saat boş bırakılırsa sadece görsel not olur (alarm kurulmaz).</div>
-    <div class="modal-btns">
-      <button class="b-add" id="btnNoteAdd">Ekle / Güncelle</button>
-      <button class="b-del" id="btnNoteDel">Seçileni Sil</button>
-      <button class="b-close" id="btnNoteClose">Kapat</button>
-    </div>
-  </div>
-</div>
-
-<div class="modal-overlay" id="gotoOverlay">
-  <div class="modal" style="width:300px;">
-    <h3>Tarihe Git</h3>
-    <label>Yıl</label><input id="gotoYear" type="number">
-    <label>Ay</label>
-    <select id="gotoMonth"></select>
-    <div class="modal-btns">
-      <button class="b-add" id="btnGotoOk">Git</button>
-      <button class="b-close" id="btnGotoClose">Vazgeç</button>
-    </div>
-  </div>
-</div>
-
-<div class="alert-box" id="alertBox">
-  <div id="alertMsg"></div>
-  <button id="alertClose">Kapat</button>
-</div>
-
-<audio id="alarmSound" preload="auto">
-  <source src="data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=" type="audio/wav">
-</audio>
+<dialog id="parolaKutu" aria-labelledby="parolaBaslik">
+  <form method="dialog" id="parolaForm">
+    <h2 id="parolaBaslik">Not parolası</h2>
+    <p>Not eklemek, değiştirmek ve silmek parola ister. Sayfa kapanana kadar bir kez sorulur.</p>
+    <input id="parola" type="password" autocomplete="off" aria-label="Parola">
+    <p class="hata" id="parolaHata" role="alert"></p>
+    <div class="dugmeler"><button class="ikinci" id="parolaVazgec" type="button">Vazgeç</button><button class="ana" type="submit">Devam et</button></div>
+  </form>
+</dialog>
 
 <script>
-const VAKIT_MAP = {"01-01":["05:57","07:24","12:24","14:53","17:14","18:35"],"01-02":["05:57","07:24","12:24","14:53","17:14","18:36"],"01-03":["05:58","07:25","12:25","14:54","17:15","18:37"],"01-04":["05:58","07:25","12:25","14:55","17:16","18:38"],"01-05":["05:58","07:25","12:26","14:56","17:17","18:38"],"01-06":["05:58","07:25","12:26","14:57","17:18","18:39"],"01-07":["05:58","07:25","12:27","14:57","17:19","18:40"],"01-08":["05:58","07:25","12:27","14:58","17:20","18:41"],"01-09":["05:58","07:24","12:28","14:59","17:21","18:42"],"01-10":["05:58","07:24","12:28","15:00","17:22","18:43"],"01-11":["05:58","07:24","12:28","15:01","17:22","18:43"],"01-12":["05:58","07:24","12:29","15:02","17:23","18:44"],"01-13":["05:58","07:24","12:29","15:03","17:24","18:45"],"01-14":["05:58","07:23","12:29","15:04","17:25","18:46"],"01-15":["05:58","07:23","12:30","15:05","17:26","18:47"],"01-16":["05:57","07:23","12:30","15:05","17:28","18:48"],"01-17":["05:57","07:22","12:31","15:06","17:29","18:49"],"01-18":["05:57","07:22","12:31","15:07","17:30","18:50"],"01-19":["05:57","07:22","12:31","15:08","17:31","18:51"],"01-20":["05:56","07:21","12:31","15:09","17:32","18:52"],"01-21":["05:56","07:21","12:32","15:10","17:33","18:52"],"01-22":["05:56","07:20","12:32","15:11","17:34","18:53"],"01-23":["05:55","07:20","12:32","15:12","17:35","18:54"],"01-24":["05:55","07:19","12:33","15:13","17:36","18:55"],"01-25":["05:54","07:18","12:33","15:14","17:37","18:56"],"01-26":["05:54","07:18","12:33","15:15","17:38","18:57"],"01-27":["05:53","07:17","12:33","15:16","17:39","18:58"],"01-28":["05:53","07:16","12:33","15:17","17:41","18:59"],"01-29":["05:52","07:16","12:34","15:18","17:42","19:00"],"01-30":["05:51","07:15","12:34","15:19","17:43","19:01"],"01-31":["05:51","07:14","12:34","15:20","17:44","19:02"],"02-01":["05:50","07:13","12:34","15:21","17:45","19:03"],"02-02":["05:49","07:12","12:34","15:22","17:46","19:04"],"02-03":["05:49","07:11","12:34","15:22","17:47","19:05"],"02-04":["05:48","07:10","12:34","15:23","17:48","19:06"],"02-05":["05:47","07:10","12:35","15:24","17:50","19:07"],"02-06":["05:46","07:09","12:35","15:25","17:51","19:08"],"02-07":["05:45","07:08","12:35","15:26","17:52","19:09"],"02-08":["05:44","07:07","12:35","15:27","17:53","19:10"],"02-09":["05:44","07:06","12:35","15:28","17:54","19:11"],"02-10":["05:43","07:04","12:35","15:29","17:55","19:12"],"02-11":["05:42","07:03","12:35","15:30","17:56","19:13"],"02-12":["05:41","07:02","12:35","15:30","17:57","19:14"],"02-13":["05:40","07:01","12:35","15:31","17:58","19:15"],"02-14":["05:39","07:00","12:35","15:32","17:59","19:16"],"02-15":["05:38","06:59","12:35","15:33","18:01","19:17"],"02-16":["05:37","06:58","12:35","15:34","18:02","19:18"],"02-17":["05:35","06:56","12:35","15:35","18:03","19:19"],"02-18":["05:34","06:55","12:35","15:35","18:04","19:20"],"02-19":["05:33","06:54","12:34","15:36","18:05","19:21"],"02-20":["05:32","06:53","12:34","15:37","18:06","19:22"],"02-21":["05:31","06:51","12:34","15:38","18:07","19:23"],"02-22":["05:30","06:50","12:34","15:38","18:08","19:24"],"02-23":["05:28","06:49","12:34","15:39","18:09","19:25"],"02-24":["05:27","06:48","12:34","15:40","18:10","19:26"],"02-25":["05:26","06:46","12:34","15:40","18:11","19:27"],"02-26":["05:25","06:45","12:34","15:41","18:12","19:28"],"02-27":["05:23","06:44","12:33","15:42","18:13","19:28"],"02-28":["05:22","06:42","12:33","15:42","18:14","19:29"],"03-01":["05:20","06:41","12:33","15:43","18:15","19:30"],"03-02":["05:19","06:39","12:33","15:44","18:16","19:31"],"03-03":["05:18","06:38","12:33","15:44","18:17","19:32"],"03-04":["05:16","06:37","12:32","15:45","18:18","19:33"],"03-05":["05:15","06:35","12:32","15:46","18:19","19:34"],"03-06":["05:13","06:34","12:32","15:46","18:20","19:35"],"03-07":["05:12","06:32","12:32","15:47","18:21","19:36"],"03-08":["05:11","06:31","12:31","15:47","18:22","19:37"],"03-09":["05:09","06:29","12:31","15:48","18:23","19:38"],"03-10":["05:08","06:28","12:31","15:48","18:24","19:39"],"03-11":["05:06","06:26","12:31","15:49","18:25","19:40"],"03-12":["05:05","06:25","12:30","15:50","18:26","19:41"],"03-13":["05:03","06:23","12:30","15:50","18:27","19:42"],"03-14":["05:01","06:22","12:30","15:50","18:28","19:43"],"03-15":["05:00","06:20","12:30","15:51","18:29","19:44"],"03-16":["04:58","06:19","12:29","15:51","18:30","19:45"],"03-17":["04:57","06:17","12:29","15:52","18:31","19:46"],"03-18":["04:55","06:16","12:29","15:52","18:32","19:47"],"03-19":["04:53","06:14","12:28","15:53","18:33","19:48"],"03-20":["04:52","06:13","12:28","15:53","18:34","19:49"],"03-21":["04:50","06:11","12:28","15:54","18:35","19:50"],"03-22":["04:49","06:10","12:28","15:54","18:36","19:51"],"03-23":["04:47","06:08","12:27","15:54","18:36","19:52"],"03-24":["04:45","06:07","12:27","15:55","18:37","19:54"],"03-25":["04:44","06:05","12:27","15:55","18:38","19:55"],"03-26":["04:42","06:04","12:26","15:56","18:39","19:56"],"03-27":["04:40","06:02","12:26","15:56","18:40","19:57"],"03-28":["04:39","06:01","12:26","15:56","18:41","19:58"],"03-29":["04:37","05:59","12:25","15:57","18:42","19:59"],"03-30":["04:35","05:57","12:25","15:57","18:43","20:00"],"03-31":["04:33","05:56","12:25","15:57","18:44","20:01"],"04-01":["04:32","05:54","12:25","15:58","18:45","20:02"],"04-02":["04:30","05:53","12:24","15:58","18:46","20:03"],"04-03":["04:28","05:51","12:24","15:58","18:47","20:04"],"04-04":["04:27","05:50","12:24","15:58","18:48","20:05"],"04-05":["04:25","05:48","12:23","15:59","18:48","20:06"],"04-06":["04:23","05:47","12:23","15:59","18:49","20:08"],"04-07":["04:21","05:45","12:23","15:59","18:50","20:09"],"04-08":["04:20","05:44","12:23","16:00","18:51","20:10"],"04-09":["04:18","05:43","12:22","16:00","18:52","20:11"],"04-10":["04:16","05:41","12:22","16:00","18:53","20:12"],"04-11":["04:15","05:40","12:22","16:00","18:54","20:13"],"04-12":["04:13","05:38","12:21","16:01","18:55","20:15"],"04-13":["04:11","05:37","12:21","16:01","18:56","20:16"],"04-14":["04:09","05:35","12:21","16:01","18:57","20:17"],"04-15":["04:08","05:34","12:21","16:01","18:58","20:18"],"04-16":["04:06","05:32","12:21","16:01","18:59","20:19"],"04-17":["04:04","05:31","12:20","16:02","18:59","20:20"],"04-18":["04:03","05:30","12:20","16:02","19:00","20:22"],"04-19":["04:01","05:28","12:20","16:02","19:01","20:23"],"04-20":["03:59","05:27","12:20","16:02","19:02","20:24"],"04-21":["03:58","05:26","12:19","16:02","19:03","20:25"],"04-22":["03:56","05:24","12:19","16:03","19:04","20:27"],"04-23":["03:54","05:23","12:19","16:03","19:05","20:28"],"04-24":["03:53","05:22","12:19","16:03","19:06","20:29"],"04-25":["03:51","05:20","12:19","16:03","19:07","20:30"],"04-26":["03:49","05:19","12:18","16:03","19:08","20:32"],"04-27":["03:48","05:18","12:18","16:04","19:09","20:33"],"04-28":["03:46","05:17","12:18","16:04","19:10","20:34"],"04-29":["03:44","05:15","12:18","16:04","19:11","20:35"],"04-30":["03:43","05:14","12:18","16:04","19:12","20:37"],"05-01":["03:41","05:13","12:18","16:04","19:12","20:38"],"05-02":["03:40","05:12","12:18","16:05","19:13","20:39"],"05-03":["03:38","05:11","12:18","16:05","19:14","20:41"],"05-04":["03:37","05:10","12:17","16:05","19:15","20:42"],"05-05":["03:35","05:09","12:17","16:05","19:16","20:43"],"05-06":["03:34","05:08","12:17","16:05","19:17","20:44"],"05-07":["03:32","05:06","12:17","16:06","19:18","20:46"],"05-08":["03:31","05:05","12:17","16:06","19:19","20:47"],"05-09":["03:29","05:04","12:17","16:06","19:20","20:48"],"05-10":["03:28","05:03","12:17","16:06","19:21","20:50"],"05-11":["03:26","05:02","12:17","16:06","19:22","20:51"],"05-12":["03:25","05:02","12:17","16:06","19:22","20:52"],"05-13":["03:24","05:01","12:17","16:07","19:23","20:54"],"05-14":["03:22","05:00","12:17","16:07","19:24","20:55"],"05-15":["03:21","04:59","12:17","16:07","19:25","20:56"],"05-16":["03:20","04:58","12:17","16:07","19:26","20:57"],"05-17":["03:18","04:57","12:17","16:07","19:27","20:59"],"05-18":["03:17","04:56","12:17","16:08","19:28","21:00"],"05-19":["03:16","04:56","12:17","16:08","19:29","21:01"],"05-20":["03:15","04:55","12:17","16:08","19:29","21:02"],"05-21":["03:14","04:54","12:17","16:08","19:30","21:04"],"05-22":["03:13","04:53","12:17","16:08","19:31","21:05"],"05-23":["03:12","04:53","12:17","16:09","19:32","21:06"],"05-24":["03:11","04:52","12:17","16:09","19:33","21:07"],"05-25":["03:10","04:52","12:17","16:09","19:33","21:08"],"05-26":["03:09","04:51","12:18","16:09","19:34","21:09"],"05-27":["03:08","04:50","12:18","16:10","19:35","21:10"],"05-28":["03:07","04:50","12:18","16:10","19:36","21:12"],"05-29":["03:06","04:49","12:18","16:10","19:36","21:13"],"05-30":["03:05","04:49","12:18","16:10","19:37","21:14"],"05-31":["03:04","04:49","12:18","16:10","19:38","21:15"],"06-01":["03:04","04:48","12:18","16:11","19:39","21:16"],"06-02":["03:03","04:48","12:19","16:11","19:39","21:17"],"06-03":["03:02","04:48","12:19","16:11","19:40","21:18"],"06-04":["03:02","04:47","12:19","16:11","19:41","21:19"],"06-05":["03:01","04:47","12:19","16:12","19:41","21:19"],"06-06":["03:00","04:47","12:19","16:12","19:42","21:20"],"06-07":["03:00","04:46","12:19","16:12","19:42","21:21"],"06-08":["03:00","04:46","12:20","16:12","19:43","21:22"],"06-09":["02:59","04:46","12:20","16:13","19:43","21:23"],"06-10":["02:59","04:46","12:20","16:13","19:44","21:23"],"06-11":["02:58","04:46","12:20","16:13","19:44","21:24"],"06-12":["02:58","04:46","12:20","16:13","19:45","21:25"],"06-13":["02:58","04:46","12:21","16:14","19:45","21:25"],"06-14":["02:58","04:46","12:21","16:14","19:46","21:26"],"06-15":["02:58","04:46","12:21","16:14","19:46","21:26"],"06-16":["02:58","04:46","12:21","16:14","19:47","21:27"],"06-17":["02:58","04:46","12:21","16:15","19:47","21:27"],"06-18":["02:58","04:46","12:22","16:15","19:47","21:28"],"06-19":["02:58","04:46","12:22","16:15","19:48","21:28"],"06-20":["02:58","04:46","12:22","16:15","19:48","21:28"],"06-21":["02:58","04:47","12:22","16:15","19:48","21:29"],"06-22":["02:58","04:47","12:23","16:16","19:48","21:29"],"06-23":["02:59","04:47","12:23","16:16","19:48","21:29"],"06-24":["02:59","04:47","12:23","16:16","19:49","21:29"],"06-25":["02:59","04:48","12:23","16:16","19:49","21:29"],"06-26":["03:00","04:48","12:23","16:16","19:49","21:29"],"06-27":["03:00","04:48","12:24","16:17","19:49","21:29"],"06-28":["03:01","04:49","12:24","16:17","19:49","21:29"],"06-29":["03:01","04:49","12:24","16:17","19:49","21:29"],"06-30":["03:02","04:50","12:24","16:17","19:49","21:29"],"07-01":["03:02","04:50","12:24","16:17","19:49","21:29"],"07-02":["03:03","04:50","12:25","16:18","19:49","21:28"],"07-03":["03:04","04:51","12:25","16:18","19:49","21:28"],"07-04":["03:04","04:51","12:25","16:18","19:49","21:28"],"07-05":["03:05","04:52","12:25","16:18","19:48","21:27"],"07-06":["03:06","04:53","12:25","16:18","19:48","21:27"],"07-07":["03:07","04:53","12:25","16:18","19:48","21:26"],"07-08":["03:08","04:54","12:26","16:18","19:48","21:26"],"07-09":["03:09","04:54","12:26","16:18","19:47","21:25"],"07-10":["03:10","04:55","12:26","16:18","19:47","21:25"],"07-11":["03:11","04:56","12:26","16:18","19:47","21:24"],"07-12":["03:12","04:56","12:26","16:19","19:46","21:23"],"07-13":["03:13","04:57","12:26","16:19","19:46","21:23"],"07-14":["03:14","04:58","12:26","16:19","19:45","21:22"],"07-15":["03:15","04:58","12:27","16:19","19:45","21:21"],"07-16":["03:16","04:59","12:27","16:19","19:44","21:20"],"07-17":["03:17","05:00","12:27","16:19","19:44","21:19"],"07-18":["03:18","05:00","12:27","16:19","19:43","21:18"],"07-19":["03:19","05:01","12:27","16:19","19:43","21:17"],"07-20":["03:20","05:02","12:27","16:18","19:42","21:16"],"07-21":["03:21","05:03","12:27","16:18","19:41","21:15"],"07-22":["03:23","05:03","12:27","16:18","19:41","21:14"],"07-23":["03:24","05:04","12:27","16:18","19:40","21:13"],"07-24":["03:25","05:05","12:27","16:18","19:39","21:12"],"07-25":["03:26","05:06","12:27","16:18","19:38","21:11"],"07-26":["03:28","05:07","12:27","16:18","19:38","21:10"],"07-27":["03:29","05:07","12:27","16:18","19:37","21:09"],"07-28":["03:30","05:08","12:27","16:17","19:36","21:07"],"07-29":["03:31","05:09","12:27","16:17","19:35","21:06"],"07-30":["03:33","05:10","12:27","16:17","19:34","21:05"],"07-31":["03:34","05:11","12:27","16:17","19:33","21:03"],"08-01":["03:35","05:12","12:27","16:16","19:32","21:02"],"08-02":["03:36","05:12","12:27","16:16","19:31","21:01"],"08-03":["03:38","05:13","12:27","16:16","19:30","20:59"],"08-04":["03:39","05:14","12:27","16:16","19:29","20:58"],"08-05":["03:40","05:15","12:27","16:15","19:28","20:57"],"08-06":["03:42","05:16","12:27","16:15","19:27","20:55"],"08-07":["03:43","05:17","12:26","16:15","19:26","20:54"],"08-08":["03:44","05:18","12:26","16:14","19:25","20:52"],"08-09":["03:45","05:18","12:26","16:14","19:24","20:51"],"08-10":["03:47","05:19","12:26","16:13","19:23","20:49"],"08-11":["03:48","05:20","12:26","16:13","19:22","20:48"],"08-12":["03:49","05:21","12:26","16:12","19:20","20:46"],"08-13":["03:50","05:22","12:26","16:12","19:19","20:44"],"08-14":["03:52","05:23","12:25","16:11","19:18","20:43"],"08-15":["03:53","05:24","12:25","16:11","19:17","20:41"],"08-16":["03:54","05:25","12:25","16:10","19:15","20:40"],"08-17":["03:55","05:25","12:25","16:10","19:14","20:38"],"08-18":["03:57","05:26","12:25","16:09","19:13","20:36"],"08-19":["03:58","05:27","12:24","16:09","19:12","20:35"],"08-20":["03:59","05:28","12:24","16:08","19:10","20:33"],"08-21":["04:00","05:29","12:24","16:07","19:09","20:31"],"08-22":["04:02","05:30","12:24","16:07","19:08","20:30"],"08-23":["04:03","05:31","12:23","16:06","19:06","20:28"],"08-24":["04:04","05:31","12:23","16:05","19:05","20:26"],"08-25":["04:05","05:32","12:23","16:05","19:03","20:25"],"08-26":["04:06","05:33","12:23","16:04","19:02","20:23"],"08-27":["04:07","05:34","12:22","16:03","19:01","20:21"],"08-28":["04:09","05:35","12:22","16:03","18:59","20:20"],"08-29":["04:10","05:36","12:22","16:02","18:58","20:18"],"08-30":["04:11","05:37","12:21","16:01","18:56","20:16"],"08-31":["04:12","05:37","12:21","16:00","18:55","20:14"],"09-01":["04:13","05:38","12:21","15:59","18:53","20:13"],"09-02":["04:14","05:39","12:20","15:59","18:52","20:11"],"09-03":["04:15","05:40","12:20","15:58","18:50","20:09"],"09-04":["04:17","05:41","12:20","15:57","18:49","20:08"],"09-05":["04:18","05:42","12:19","15:56","18:47","20:06"],"09-06":["04:19","05:43","12:19","15:55","18:46","20:04"],"09-07":["04:20","05:43","12:19","15:54","18:44","20:02"],"09-08":["04:21","05:44","12:18","15:53","18:43","20:01"],"09-09":["04:22","05:45","12:18","15:52","18:41","19:59"],"09-10":["04:23","05:46","12:18","15:52","18:40","19:57"],"09-11":["04:24","05:47","12:17","15:51","18:38","19:55"],"09-12":["04:25","05:48","12:17","15:50","18:37","19:54"],"09-13":["04:26","05:48","12:17","15:49","18:35","19:52"],"09-14":["04:27","05:49","12:16","15:48","18:33","19:50"],"09-15":["04:28","05:50","12:16","15:47","18:32","19:49"],"09-16":["04:29","05:51","12:16","15:46","18:30","19:47"],"09-17":["04:30","05:52","12:15","15:45","18:29","19:45"],"09-18":["04:31","05:53","12:15","15:44","18:27","19:43"],"09-19":["04:32","05:53","12:15","15:43","18:26","19:42"],"09-20":["04:33","05:54","12:14","15:42","18:24","19:40"],"09-21":["04:34","05:55","12:14","15:41","18:22","19:38"],"09-22":["04:35","05:56","12:13","15:40","18:21","19:37"],"09-23":["04:36","05:57","12:13","15:39","18:19","19:35"],"09-24":["04:37","05:58","12:13","15:38","18:18","19:33"],"09-25":["04:38","05:59","12:12","15:36","18:16","19:32"],"09-26":["04:39","06:00","12:12","15:35","18:15","19:30"],"09-27":["04:40","06:00","12:12","15:34","18:13","19:29"],"09-28":["04:41","06:01","12:11","15:33","18:12","19:27"],"09-29":["04:42","06:02","12:11","15:32","18:10","19:25"],"09-30":["04:43","06:03","12:11","15:31","18:09","19:24"],"10-01":["04:44","06:04","12:10","15:30","18:07","19:22"],"10-02":["04:44","06:05","12:10","15:29","18:05","19:21"],"10-03":["04:45","06:06","12:10","15:28","18:04","19:19"],"10-04":["04:46","06:07","12:09","15:27","18:02","19:18"],"10-05":["04:47","06:07","12:09","15:26","18:01","19:16"],"10-06":["04:48","06:08","12:09","15:25","17:59","19:14"],"10-07":["04:49","06:09","12:09","15:24","17:58","19:13"],"10-08":["04:50","06:10","12:08","15:22","17:56","19:11"],"10-09":["04:51","06:11","12:08","15:21","17:55","19:10"],"10-10":["04:52","06:12","12:08","15:20","17:53","19:09"],"10-11":["04:53","06:13","12:07","15:19","17:52","19:07"],"10-12":["04:54","06:14","12:07","15:18","17:51","19:06"],"10-13":["04:55","06:15","12:07","15:17","17:49","19:04"],"10-14":["04:55","06:16","12:07","15:16","17:48","19:03"],"10-15":["04:56","06:17","12:06","15:15","17:46","19:02"],"10-16":["04:57","06:18","12:06","15:14","17:45","19:00"],"10-17":["04:58","06:19","12:06","15:13","17:43","18:59"],"10-18":["04:59","06:20","12:06","15:12","17:42","18:58"],"10-19":["05:00","06:21","12:06","15:11","17:41","18:56"],"10-20":["05:01","06:22","12:05","15:10","17:39","18:55"],"10-21":["05:02","06:23","12:05","15:09","17:38","18:54"],"10-22":["05:03","06:24","12:05","15:08","17:37","18:52"],"10-23":["05:04","06:25","12:05","15:07","17:35","18:51"],"10-24":["05:05","06:26","12:05","15:06","17:34","18:50"],"10-25":["05:05","06:27","12:05","15:05","17:33","18:49"],"10-26":["05:06","06:28","12:05","15:04","17:32","18:48"],"10-27":["05:07","06:29","12:05","15:03","17:30","18:47"],"10-28":["05:08","06:30","12:04","15:02","17:29","18:46"],"10-29":["05:09","06:31","12:04","15:01","17:28","18:44"],"10-30":["05:10","06:32","12:04","15:00","17:27","18:43"],"10-31":["05:11","06:33","12:04","14:59","17:26","18:42"],"11-01":["05:12","06:34","12:04","14:58","17:25","18:41"],"11-02":["05:13","06:35","12:04","14:57","17:24","18:40"],"11-03":["05:14","06:36","12:04","14:57","17:23","18:40"],"11-04":["05:15","06:37","12:04","14:56","17:21","18:39"],"11-05":["05:16","06:38","12:04","14:55","17:20","18:38"],"11-06":["05:17","06:39","12:04","14:54","17:19","18:37"],"11-07":["05:17","06:40","12:04","14:53","17:18","18:36"],"11-08":["05:18","06:41","12:04","14:53","17:18","18:35"],"11-09":["05:19","06:42","12:04","14:52","17:17","18:34"],"11-10":["05:20","06:43","12:04","14:51","17:16","18:34"],"11-11":["05:21","06:44","12:05","14:50","17:15","18:33"],"11-12":["05:22","06:45","12:05","14:50","17:14","18:32"],"11-13":["05:23","06:46","12:05","14:49","17:13","18:32"],"11-14":["05:24","06:48","12:05","14:49","17:12","18:31"],"11-15":["05:25","06:49","12:05","14:48","17:12","18:30"],"11-16":["05:26","06:50","12:05","14:47","17:11","18:30"],"11-17":["05:27","06:51","12:05","14:47","17:10","18:29"],"11-18":["05:28","06:52","12:06","14:46","17:10","18:29"],"11-19":["05:28","06:53","12:06","14:46","17:09","18:28"],"11-20":["05:29","06:54","12:06","14:45","17:08","18:28"],"11-21":["05:30","06:55","12:06","14:45","17:08","18:27"],"11-22":["05:31","06:56","12:07","14:45","17:07","18:27"],"11-23":["05:32","06:57","12:07","14:44","17:07","18:26"],"11-24":["05:33","06:58","12:07","14:44","17:06","18:26"],"11-25":["05:34","06:59","12:07","14:44","17:06","18:26"],"11-26":["05:35","07:00","12:08","14:43","17:05","18:26"],"11-27":["05:36","07:01","12:08","14:43","17:05","18:25"],"11-28":["05:36","07:02","12:08","14:43","17:05","18:25"],"11-29":["05:37","07:03","12:09","14:43","17:04","18:25"],"11-30":["05:38","07:04","12:09","14:42","17:04","18:25"],"12-01":["05:39","07:05","12:09","14:42","17:04","18:25"],"12-02":["05:40","07:06","12:10","14:42","17:04","18:25"],"12-03":["05:41","07:07","12:10","14:42","17:03","18:25"],"12-04":["05:41","07:08","12:11","14:42","17:03","18:25"],"12-05":["05:42","07:09","12:11","14:42","17:03","18:25"],"12-06":["05:43","07:10","12:11","14:42","17:03","18:25"],"12-07":["05:44","07:11","12:12","14:42","17:03","18:25"],"12-08":["05:45","07:11","12:12","14:42","17:03","18:25"],"12-09":["05:45","07:12","12:13","14:42","17:03","18:25"],"12-10":["05:46","07:13","12:13","14:42","17:03","18:25"],"12-11":["05:47","07:14","12:14","14:43","17:03","18:25"],"12-12":["05:47","07:15","12:14","14:43","17:04","18:25"],"12-13":["05:48","07:15","12:15","14:43","17:04","18:26"],"12-14":["05:49","07:16","12:15","14:43","17:04","18:26"],"12-15":["05:49","07:17","12:15","14:44","17:04","18:26"],"12-16":["05:50","07:17","12:16","14:44","17:05","18:27"],"12-17":["05:51","07:18","12:16","14:44","17:05","18:27"],"12-18":["05:51","07:19","12:17","14:45","17:05","18:27"],"12-19":["05:52","07:19","12:17","14:45","17:06","18:28"],"12-20":["05:52","07:20","12:18","14:45","17:06","18:28"],"12-21":["05:53","07:20","12:18","14:46","17:06","18:29"],"12-22":["05:53","07:21","12:19","14:46","17:07","18:29"],"12-23":["05:54","07:21","12:19","14:47","17:07","18:30"],"12-24":["05:54","07:22","12:20","14:47","17:08","18:30"],"12-25":["05:55","07:22","12:20","14:48","17:09","18:31"],"12-26":["05:55","07:23","12:21","14:49","17:09","18:31"],"12-27":["05:56","07:23","12:21","14:49","17:10","18:32"],"12-28":["05:56","07:23","12:22","14:50","17:11","18:33"],"12-29":["05:56","07:24","12:22","14:50","17:11","18:33"],"12-30":["05:57","07:24","12:23","14:51","17:12","18:34"],"12-31":["05:57","07:24","12:23","14:52","17:13","18:35"]};
-const RESMI_TATILLER = new Set(["2026-01-01", "2026-03-19", "2026-03-20", "2026-03-21", "2026-03-22", "2026-04-23", "2026-05-01", "2026-05-19", "2026-05-26", "2026-05-27", "2026-05-28", "2026-05-29", "2026-05-30", "2026-07-15", "2026-08-30", "2026-10-28", "2026-10-29"]);
-const AYLAR = ["Ocak","Şubat","Mart","Nisan","Mayıs","Haziran","Temmuz","Ağustos","Eylül","Ekim","Kasım","Aralık"];
-const GUNLER_TR = ["Pazar","Pazartesi","Salı","Çarşamba","Perşembe","Cuma","Cumartesi"];
-const VAKIT_ADLARI = ["İmsak","Güneş","Öğle","İkindi","Akşam","Yatsı"];
-const AD_SUFFIX   = ["'a","'e","'ye","'ye","'a","'ya"];
+"use strict";
+/* ============ VERİLER (yeni yıl eklerken yalnız burayı değiştirin) ============ */
 
-function pad2(n){ return String(n).padStart(2,"0"); }
-function isLeapYear(y){ return (y%4===0 && y%100!==0) || y%400===0; }
-function daysInMonth(y,m){ const d=[31,28,31,30,31,30,31,31,30,31,30,31]; if(m===2&&isLeapYear(y)) return 29; return d[m-1]; }
-function makeDateKey(y,m,d){ return `${y}-${pad2(m)}-${pad2(d)}`; }
-function getWeekdayMon1(y,m,d){ const js=new Date(y,m-1,d).getDay(); return js===0?7:js; }
-
-const today = new Date();
-let viewYear = today.getFullYear();
-let viewMonth = today.getMonth()+1;
-const todayY = today.getFullYear(), todayM = today.getMonth()+1, todayD = today.getDate();
-
-let NOTLAR = {};
-try{ NOTLAR = JSON.parse(localStorage.getItem("takvim_notlar")||"{}"); }catch(e){ NOTLAR = {}; }
-function saveNotes(){ localStorage.setItem("takvim_notlar", JSON.stringify(NOTLAR)); }
-
-// ====== NOT ŞİFRESİ ======
-const NOTE_PASSWORD = "batman2026"; // istediğin gibi değiştirebilirsin
-function checkNotePassword(){
-  const p = prompt("Not eklemek/silmek için parola girin:");
-  if(p===null) return false;
-  if(p!==NOTE_PASSWORD){ alert("Parola yanlış."); return false; }
-  return true;
-}
-// ==========================
-
-let selectedNoteIdx = -1;
-let currentNoteDateKey = "";
-
-function updateClock(){
-  const n = new Date();
-  document.getElementById("clockCtrl").textContent =
-    `${pad2(n.getHours())}:${pad2(n.getMinutes())}:${pad2(n.getSeconds())}`;
-}
-
-function toMin(t){ const p=t.split(":"); return parseInt(p[0])*60+parseInt(p[1]); }
-
-function updateVakitler(){
-  const n = new Date();
-  const key = `${pad2(n.getMonth()+1)}-${pad2(n.getDate())}`;
-  const times = VAKIT_MAP[key];
-  if(!times) return;
-  const curMin = n.getHours()*60 + n.getMinutes();
-
-  let nextIdx = -1;
-  for(let i=0;i<6;i++){ if(toMin(times[i]) > curMin){ nextIdx = i; break; } }
-
-  let targetDate, targetTimeStr;
-  if(nextIdx === -1){
-    nextIdx = 0;
-    const tmr = new Date(n); tmr.setDate(tmr.getDate()+1);
-    const tKey = `${pad2(tmr.getMonth()+1)}-${pad2(tmr.getDate())}`;
-    const tTimes = VAKIT_MAP[tKey] || times;
-    targetDate = tmr; targetTimeStr = tTimes[0];
-  } else {
-    targetDate = n; targetTimeStr = times[nextIdx];
-  }
-
-  const parts = targetTimeStr.split(":").map(Number);
-  const th = parts[0], tm = parts[1];
-  const target = new Date(targetDate.getFullYear(), targetDate.getMonth(), targetDate.getDate(), th, tm, 0);
-  let kalanSn = Math.max(0, Math.round((target - n)/1000));
-  const saat = Math.floor(kalanSn/3600);
-  const dakika = Math.floor((kalanSn%3600)/60);
-  const kalanMetin = saat>0 ? `${saat} sa ${dakika} dk` : `${dakika} dk`;
-
-  document.getElementById("geriSayimCtrl").textContent =
-    `${VAKIT_ADLARI[nextIdx]}${AD_SUFFIX[nextIdx]} kalan: ${kalanMetin}`;
-
-  let aktifIdx = nextIdx - 1;
-  if(aktifIdx < 0) aktifIdx = 5;
-
-  const grid = document.getElementById("vakitGrid");
-  grid.innerHTML = "";
-  for(let i=0;i<6;i++){
-    const cell = document.createElement("div");
-    cell.className = "vakit-cell";
-    if(i === nextIdx) cell.className += " next";
-    else if(i === aktifIdx) cell.className += " passed";
-    cell.textContent = `${VAKIT_ADLARI[i]}  ${times[i]}`;
-    grid.appendChild(cell);
-  }
-
-  document.getElementById("vakitTarihCtrl").textContent =
-    `${n.getDate()} ${AYLAR[n.getMonth()]} ${GUNLER_TR[n.getDay()]} - Batman`;
-}
-
-function redrawCalendar(){
-  document.getElementById("titleCtrl").textContent = `${AYLAR[viewMonth-1]} ${viewYear}`;
-  const firstDow = getWeekdayMon1(viewYear, viewMonth, 1);
-  const totalDays = daysInMonth(viewYear, viewMonth);
-  const isCurrentMonth = (viewYear===todayY && viewMonth===todayM);
-
-  const grid = document.getElementById("daysGrid");
-  grid.innerHTML = "";
-
-  const leadingBlanks = firstDow - 1;
-  for(let i=0;i<leadingBlanks;i++){
-    const c = document.createElement("div"); c.className = "day-cell";
-    const b = document.createElement("div"); b.className = "day-box empty";
-    c.appendChild(b); grid.appendChild(c);
-  }
-
-  for(let d=1; d<=totalDays; d++){
-    const col = (leadingBlanks + d - 1) % 7;
-    const dateKey = makeDateKey(viewYear, viewMonth, d);
-    const isHoliday = RESMI_TATILLER.has(dateKey);
-    const isWeekend = (col===5 || col===6);
-    const isToday = isCurrentMonth && d===todayD;
-
-    const cell = document.createElement("div"); cell.className = "day-cell";
-    const box = document.createElement("div"); box.className = "day-box";
-    if(isHoliday) box.classList.add("holiday");
-    else if(isWeekend) box.classList.add("weekend");
-    if(isToday) box.classList.add("today");
-    box.textContent = d;
-    box.addEventListener("click", ()=> openNoteModal(dateKey));
-    cell.appendChild(box);
-
-    if(NOTLAR[dateKey] && NOTLAR[dateKey].length>0){
-      const dot = document.createElement("div"); dot.className = "dot show";
-      cell.appendChild(dot);
-    }
-    grid.appendChild(cell);
-  }
-}
-
-document.getElementById("btnPrev").addEventListener("click", ()=>{
-  viewMonth--; if(viewMonth<1){ viewMonth=12; viewYear--; } redrawCalendar();
-});
-document.getElementById("btnNext").addEventListener("click", ()=>{
-  viewMonth++; if(viewMonth>12){ viewMonth=1; viewYear++; } redrawCalendar();
-});
-document.getElementById("btnToday").addEventListener("click", ()=>{
-  viewYear = todayY; viewMonth = todayM; redrawCalendar();
-});
-
-const gotoOverlay = document.getElementById("gotoOverlay");
-document.getElementById("btnGoto").addEventListener("click", ()=>{
-  const ms = document.getElementById("gotoMonth");
-  if(ms.options.length===0){
-    AYLAR.forEach((a,i)=>{ const o=document.createElement("option"); o.value=i+1; o.textContent=a; ms.appendChild(o); });
-  }
-  document.getElementById("gotoYear").value = viewYear;
-  ms.value = viewMonth;
-  gotoOverlay.classList.add("show");
-});
-document.getElementById("btnGotoClose").addEventListener("click", ()=> gotoOverlay.classList.remove("show"));
-document.getElementById("btnGotoOk").addEventListener("click", ()=>{
-  const y = parseInt(document.getElementById("gotoYear").value);
-  const m = parseInt(document.getElementById("gotoMonth").value);
-  if(y && m){ viewYear=y; viewMonth=m; redrawCalendar(); }
-  gotoOverlay.classList.remove("show");
-});
-
-const noteOverlay = document.getElementById("noteOverlay");
-function openNoteModal(dateKey){
-  currentNoteDateKey = dateKey;
-  selectedNoteIdx = -1;
-  const p = dateKey.split("-").map(Number);
-  const y=p[0], m=p[1], d=p[2];
-  document.getElementById("noteTitle").textContent = `${d} ${AYLAR[m-1]} ${y} - Notlar`;
-  fillNoteList();
-  document.getElementById("noteText").value = "";
-  document.getElementById("noteHour").value = "";
-  document.getElementById("noteMin").value = "";
-  noteOverlay.classList.add("show");
-}
-function fillNoteList(){
-  const list = document.getElementById("noteList");
-  list.innerHTML = "";
-  const notes = NOTLAR[currentNoteDateKey] || [];
-  notes.forEach((note, idx)=>{
-    const div = document.createElement("div");
-    const prefix = note.time ? note.time + " - " : "• ";
-    const ring = note.rung ? " [bildirildi]" : "";
-    div.textContent = prefix + note.text.slice(0,40) + ring;
-    if(idx === selectedNoteIdx) div.classList.add("sel");
-    div.addEventListener("click", ()=>{
-      selectedNoteIdx = idx;
-      document.getElementById("noteText").value = note.text;
-      if(note.time){ const tp=note.time.split(":"); document.getElementById("noteHour").value=tp[0]; document.getElementById("noteMin").value=tp[1]; }
-      else { document.getElementById("noteHour").value=""; document.getElementById("noteMin").value=""; }
-      fillNoteList();
-    });
-    list.appendChild(div);
-  });
-}
-document.getElementById("btnNoteAdd").addEventListener("click", ()=>{
-  if(!checkNotePassword()) return;
-  const text = document.getElementById("noteText").value.trim();
-  if(!text){ alert("Not metni boş olamaz."); return; }
-  let hourStr = document.getElementById("noteHour").value.trim();
-  let minStr = document.getElementById("noteMin").value.trim();
-  let timeStr = "";
-  if(hourStr!=="" || minStr!==""){
-    const h = hourStr===""?0:parseInt(hourStr), m = minStr===""?0:parseInt(minStr);
-    if(h<0||h>23||m<0||m>59){ alert("Geçerli bir saat giriniz (00-23 / 00-59)."); return; }
-    timeStr = `${pad2(h)}:${pad2(m)}`;
-  }
-  if(!NOTLAR[currentNoteDateKey]) NOTLAR[currentNoteDateKey] = [];
-  const arr = NOTLAR[currentNoteDateKey];
-  if(selectedNoteIdx>=0 && selectedNoteIdx<arr.length){
-    arr[selectedNoteIdx] = {text:text, time:timeStr, rung:false};
-  } else {
-    arr.push({text:text, time:timeStr, rung:false});
-  }
-  saveNotes();
-  selectedNoteIdx = -1;
-  document.getElementById("noteText").value = "";
-  document.getElementById("noteHour").value = "";
-  document.getElementById("noteMin").value = "";
-  fillNoteList();
-  redrawCalendar();
-});
-document.getElementById("btnNoteDel").addEventListener("click", ()=>{
-  if(!checkNotePassword()) return;
-  if(selectedNoteIdx<0){ alert("Önce listeden bir not seçin."); return; }
-  const arr = NOTLAR[currentNoteDateKey];
-  arr.splice(selectedNoteIdx,1);
-  if(arr.length===0) delete NOTLAR[currentNoteDateKey];
-  saveNotes();
-  selectedNoteIdx = -1;
-  document.getElementById("noteText").value = "";
-  fillNoteList();
-  redrawCalendar();
-});
-document.getElementById("btnNoteClose").addEventListener("click", ()=> noteOverlay.classList.remove("show"));
-
-const alertBox = document.getElementById("alertBox");
-function checkAlarms(){
-  const n = new Date();
-  const dateKey = makeDateKey(n.getFullYear(), n.getMonth()+1, n.getDate());
-  const curStr = `${pad2(n.getHours())}:${pad2(n.getMinutes())}`;
-  const notes = NOTLAR[dateKey];
-  if(!notes) return;
-  notes.forEach(note=>{
-    if(note.time === curStr && !note.rung){
-      note.rung = true;
-      saveNotes();
-      document.getElementById("alertMsg").textContent = `⏰ ${note.time} — ${note.text}`;
-      alertBox.classList.add("show");
-      try{ document.getElementById("alarmSound").play().catch(()=>{}); }catch(e){}
-      if(currentNoteDateKey === dateKey) fillNoteList();
-      redrawCalendar();
-    }
-  });
-}
-document.getElementById("alertClose").addEventListener("click", ()=> alertBox.classList.remove("show"));
-
-const toolsPanel = document.getElementById("toolsPanel");
-document.getElementById("btnAraclar").addEventListener("click", ()=>{
-  toolsPanel.classList.toggle("show");
-});
-
-document.querySelectorAll(".panel-tabs button[data-tool]").forEach(btn=>{
-  btn.addEventListener("click", ()=>{
-    document.querySelectorAll(".panel-tabs button[data-tool]").forEach(b=>b.classList.remove("active"));
-    btn.classList.add("active");
-    document.querySelectorAll("#toolsPanel > .tool-view").forEach(v=>v.classList.remove("active"));
-    document.getElementById("tool-"+btn.dataset.tool).classList.add("active");
-  });
-});
-document.querySelectorAll("#calcSubTabs button[data-sub]").forEach(btn=>{
-  btn.addEventListener("click", ()=>{
-    document.querySelectorAll("#calcSubTabs button[data-sub]").forEach(b=>b.classList.remove("active"));
-    btn.classList.add("active");
-    document.querySelectorAll("#tool-calc > .tool-view").forEach(v=>v.classList.remove("active"));
-    document.getElementById("calc-"+btn.dataset.sub).classList.add("active");
-  });
-});
-
-let calcExpr = "";
-let calcLastWasEq = false;
-const calcDisplay = document.getElementById("calcDisplay");
-const calcExprLbl = document.getElementById("calcExprLbl");
-
-function calcEvalMath(s){
-  s = s.replace(/\s/g,"");
-  if(s==="") return 0;
-  let pos = 0;
-  function parseExpr(){
-    let val = parseTerm();
-    while(pos < s.length && (s[pos]==="+"||s[pos]==="-")){
-      const op = s[pos]; pos++;
-      const t = parseTerm();
-      val = op==="+" ? val+t : val-t;
-    }
-    return val;
-  }
-  function parseTerm(){
-    let val = parseFactor();
-    while(pos < s.length && (s[pos]==="*"||s[pos]==="/")){
-      const op = s[pos]; pos++;
-      const f = parseFactor();
-      if(op==="*") val*=f; else { if(f===0) throw new Error("Sıfıra bölme"); val/=f; }
-    }
-    return val;
-  }
-  function parseFactor(){
-    if(pos>=s.length) throw new Error("Eksik ifade");
-    let neg=false;
-    if(s[pos]==="-"){ neg=true; pos++; } else if(s[pos]==="+"){ pos++; }
-    if(s[pos]==="("){
-      pos++;
-      const val = parseExpr();
-      if(s[pos]===")") pos++;
-      return neg?-val:val;
-    }
-    const start=pos;
-    while(pos<s.length && /[0-9.]/.test(s[pos])) pos++;
-    const numStr = s.slice(start,pos);
-    if(numStr==="") throw new Error("Sayı bekleniyor");
-    const val = Number(numStr);
-    return neg?-val:val;
-  }
-  return parseExpr();
-}
-function calcNumToStr(n){
-  n = Math.round(n*1e10)/1e10;
-  if(n === Math.round(n)) return String(Math.round(n));
-  return String(n);
-}
-function calcFormatForDisplay(s){ return s.replace(/\*/g,"×").replace(/\//g,"÷"); }
-function calcGetDisplayAsExpr(){
-  let txt = calcDisplay.value;
-  if(txt==="0"||txt==="") return "";
-  return txt.replace(/×/g,"*").replace(/÷/g,"/").replace(/−/g,"-");
-}
-function calcRefresh(){
-  const shown = calcFormatForDisplay(calcExpr);
-  calcDisplay.value = shown===""?"0":shown;
-  calcExprLbl.textContent = "\u00A0";
-}
-function calcKeyPress(label){
-  calcExpr = calcGetDisplayAsExpr();
-  if(label==="AC"){ calcExpr=""; calcLastWasEq=false; calcDisplay.value="0"; calcExprLbl.textContent="\u00A0"; return; }
-  if(label==="back"){
-    if(calcLastWasEq){ calcExpr=""; calcLastWasEq=false; } else { calcExpr = calcExpr.slice(0,-1); }
-    calcRefresh(); return;
-  }
-  if(label==="="){
-    if(calcExpr==="") return;
-    try{
-      const safe = calcExpr.replace(/,/g,".");
-      const sonuc = calcEvalMath(safe);
-      calcExprLbl.textContent = calcFormatForDisplay(calcExpr) + " =";
-      calcDisplay.value = calcNumToStr(sonuc);
-      calcExpr = calcNumToStr(sonuc);
-      calcLastWasEq = true;
-    }catch(e){ calcDisplay.value = "Hata"; calcExpr=""; calcLastWasEq=false; }
-    return;
-  }
-  if(label==="±"){
-    if(calcExpr==="") return;
-    calcExpr = calcExpr.startsWith("-") ? calcExpr.slice(1) : "-"+calcExpr;
-    calcRefresh(); return;
-  }
-  const opMap = {"÷":"/", "×":"*", "−":"-", "+":"+"};
-  if(label==="("||label===")"){
-    if(calcLastWasEq){ calcExpr=""; calcLastWasEq=false; }
-    calcExpr += label; calcRefresh(); return;
-  }
-  if(/^[0-9]$/.test(label) || label===","){
-    if(calcLastWasEq){ calcExpr=""; calcLastWasEq=false; }
-    calcExpr += label; calcRefresh(); return;
-  }
-  if(opMap[label]){ calcLastWasEq=false; calcExpr += opMap[label]; calcRefresh(); return; }
-}
-const calcKeys = [
-  ["(",")","back","AC"],
-  ["7","8","9","÷"],
-  ["4","5","6","×"],
-  ["1","2","3","−"],
-  ["±","0",",","+"]
-];
-const keypadEl = document.getElementById("calcKeypad");
-calcKeys.forEach(row=>{
-  row.forEach(label=>{
-    const btn = document.createElement("button");
-    btn.textContent = label==="back" ? "⌫" : label;
-    if("÷×−+".includes(label)) btn.classList.add("op");
-    btn.addEventListener("click", ()=> calcKeyPress(label));
-    keypadEl.appendChild(btn);
-  });
-});
-const eqBtn = document.createElement("button");
-eqBtn.textContent = "="; eqBtn.className = "eq";
-eqBtn.addEventListener("click", ()=> calcKeyPress("="));
-keypadEl.appendChild(eqBtn);
-calcDisplay.addEventListener("input", ()=>{ calcLastWasEq=false; });
-calcDisplay.addEventListener("keydown", (e)=>{ if(e.key==="Enter") calcKeyPress("="); });
-
-function calcIsNumber(v){
-  if(v==="" || v===null || v===undefined) return false;
-  return /^-?\d+(\.\d+)?$/.test(String(v).trim());
-}
-
-document.getElementById("btnBmi").addEventListener("click", ()=>{
-  const boy = document.getElementById("bmiBoy").value.trim().replace(",",".");
-  const kilo = document.getElementById("bmiKilo").value.trim().replace(",",".");
-  if(!calcIsNumber(boy) || !calcIsNumber(kilo) || Number(boy)<=0 || Number(kilo)<=0){
-    document.getElementById("bmiSonuc").textContent = "Geçerli değer girin";
-    document.getElementById("bmiKategori").textContent = "";
-    return;
-  }
-  const boyM = Number(boy)/100;
-  const bki = Number(kilo)/(boyM*boyM);
-  let kategori;
-  if(bki<18.5) kategori="Zayıf"; else if(bki<25) kategori="Normal"; else if(bki<30) kategori="Fazla Kilolu"; else kategori="Obez";
-  document.getElementById("bmiSonuc").textContent = "BKİ: " + (Math.round(bki*10)/10);
-  document.getElementById("bmiKategori").textContent = kategori;
-});
-
-document.getElementById("btnYuzde").addEventListener("click", ()=>{
-  const tip = document.getElementById("yuzdeTip").value;
-  const x = document.getElementById("yuzdeX").value.trim().replace(",",".");
-  const y = document.getElementById("yuzdeY").value.trim().replace(",",".");
-  if(!calcIsNumber(x)||!calcIsNumber(y)){
-    document.getElementById("yuzdeSonuc").textContent = "Geçerli değer girin";
-    document.getElementById("yuzdeAciklama").textContent = "";
-    return;
-  }
-  const X=Number(x), Y=Number(y);
-  let sonuc, aciklama;
-  if(tip==="1"){ sonuc=(X*Y)/100; aciklama = `Hesap: ${X} × ${Y} ÷ 100 = ${Math.round(sonuc*100)/100}`; }
-  else if(tip==="2"){
-    if(Y===0){ document.getElementById("yuzdeSonuc").textContent="Hata: Y sıfır olamaz"; document.getElementById("yuzdeAciklama").textContent=""; return; }
-    sonuc=(X/Y)*100; aciklama = `Hesap: ${X} ÷ ${Y} × 100 = %${Math.round(sonuc*100)/100}`;
-  } else { sonuc = X + (X*Y)/100; aciklama = `Hesap: ${X} + (${X} × ${Y} ÷ 100) = ${Math.round(sonuc*100)/100}`; }
-  document.getElementById("yuzdeSonuc").textContent = Math.round(sonuc*100)/100;
-  document.getElementById("yuzdeAciklama").textContent = aciklama;
-});
-
-document.getElementById("kdvOranListe").addEventListener("change", (e)=>{
-  document.getElementById("kdvManuel").disabled = (e.target.value !== "Manuel");
-});
-document.getElementById("btnKdv").addEventListener("click", ()=>{
-  const tutar = document.getElementById("kdvTutar").value.trim().replace(",",".");
-  const oranSecim = document.getElementById("kdvOranListe").value;
-  const tip = document.getElementById("kdvTip").value;
-  let oran;
-  if(oranSecim==="Manuel"){
-    const manuel = document.getElementById("kdvManuel").value.trim().replace(",",".");
-    if(!calcIsNumber(manuel)){ document.getElementById("kdvToplamLbl").textContent = "Geçerli KDV oranı girin"; return; }
-    oran = Number(manuel);
-  } else { oran = Number(oranSecim); }
-  if(!calcIsNumber(tutar) || Number(tutar)<=0){
-    document.getElementById("kdvToplamLbl").textContent = "Geçerli tutar girin";
-    document.getElementById("kdvHaricLbl").textContent = "KDV Hariç: --";
-    document.getElementById("kdvMiktarLbl").textContent = "KDV Tutarı: --";
-    return;
-  }
-  const T = Number(tutar);
-  let haric, miktar, toplam;
-  if(tip==="1"){ haric=T; miktar=T*oran/100; toplam=haric+miktar; }
-  else { toplam=T; haric=T/(1+oran/100); miktar=toplam-haric; }
-  document.getElementById("kdvHaricLbl").textContent = `KDV Hariç: ${haric.toFixed(2)} ₺`;
-  document.getElementById("kdvMiktarLbl").textContent = `KDV Tutarı (%${oran}): ${miktar.toFixed(2)} ₺`;
-  document.getElementById("kdvToplamLbl").textContent = `Toplam: ${toplam.toFixed(2)} ₺`;
-});
-
-function calcArtikYilMi(y){ return (y%4===0&&y%100!==0)||y%400===0; }
-function calcAyGunSayisi(y,m){ const g=[31,28,31,30,31,30,31,31,30,31,30,31]; if(m===2&&calcArtikYilMi(y)) return 29; return g[m-1]; }
-document.getElementById("btnTarih").addEventListener("click", ()=>{
-  const basStr = document.getElementById("tarihBas").value;
-  const bitStr = document.getElementById("tarihBit").value;
-  if(!basStr || !bitStr){ document.getElementById("tarihSonuc").textContent = "Her iki tarihi de girin"; return; }
-  const negatif = bitStr < basStr;
-  const d1s = negatif ? bitStr : basStr, d2s = negatif ? basStr : bitStr;
-  const d1 = new Date(d1s+"T00:00:00"), d2 = new Date(d2s+"T00:00:00");
-  const toplamGun = Math.round((d2-d1)/86400000);
-  let y1=d1.getFullYear(), m1=d1.getMonth()+1, g1=d1.getDate();
-  let y2=d2.getFullYear(), m2=d2.getMonth()+1, g2=d2.getDate();
-  let yil=y2-y1, ay=m2-m1, gun=g2-g1;
-  if(gun<0){
-    ay -= 1;
-    const oncekiAyYil = m2===1 ? y2-1 : y2;
-    const oncekiAy = m2===1 ? 12 : m2-1;
-    gun += calcAyGunSayisi(oncekiAyYil, oncekiAy);
-  }
-  if(ay<0){ yil -= 1; ay += 12; }
-  document.getElementById("tarihSonuc").textContent = (negatif?"-":"") + toplamGun + " gün";
-  document.getElementById("tarihDetay").textContent =
-    `${yil} yıl, ${ay} ay, ${gun} gün (yaklaşık)\nToplam hafta: ${Math.floor(toplamGun/7)}`;
-});
-
-const BIRIM_CARPAN = {
-  "Uzunluk": {"mm":0.001,"cm":0.01,"m":1,"km":1000,"inç":0.0254,"feet":0.3048,"mil":1609.34},
-  "Ağırlık": {"mg":0.000001,"g":0.001,"kg":1,"ton":1000,"lb":0.453592,"oz":0.0283495}
+/* Batman namaz vakitleri, Diyanet İşleri Başkanlığı. Her yıl 12 satır (aylar);
+   her gün 24 rakam: imsak, güneş, öğle, ikindi, akşam, yatsı (SSDD). */
+const VAKITLER = {
+  2026: [
+    "055707241224145317141835055707241224145317141836055807251225145417151837055807251225145517161838055807251226145617171838055807251226145717181839055807251227145717191840055807251227145817201841055807241228145917211842055807241228150017221843055807241228150117221843055807241229150217231844055807241229150317241845055807231229150417251846055807231230150517261847055707231230150517281848055707221231150617291849055707221231150717301850055707221231150817311851055607211231150917321852055607211232151017331852055607201232151117341853055507201232151217351854055507191233151317361855055407181233151417371856055407181233151517381857055307171233151617391858055307161233151717411859055207161234151817421900055107151234151917431901055107141234152017441902",
+    "055007131234152117451903054907121234152217461904054907111234152217471905054807101234152317481906054707101235152417501907054607091235152517511908054507081235152617521909054407071235152717531910054407061235152817541911054307041235152917551912054207031235153017561913054107021235153017571914054007011235153117581915053907001235153217591916053806591235153318011917053706581235153418021918053506561235153518031919053406551235153518041920053306541234153618051921053206531234153718061922053106511234153818071923053006501234153818081924052806491234153918091925052706481234154018101926052606461234154018111927052506451234154118121928052306441233154218131928052206421233154218141929",
+    "052006411233154318151930051906391233154418161931051806381233154418171932051606371232154518181933051506351232154618191934051306341232154618201935051206321232154718211936051106311231154718221937050906291231154818231938050806281231154818241939050606261231154918251940050506251230155018261941050306231230155018271942050106221230155018281943050006201230155118291944045806191229155118301945045706171229155218311946045506161229155218321947045306141228155318331948045206131228155318341949045006111228155418351950044906101228155418361951044706081227155418361952044506071227155518371954044406051227155518381955044206041226155618391956044006021226155618401957043906011226155618411958043705591225155718421959043505571225155718432000043305561225155718442001",
+    "043205541225155818452002043005531224155818462003042805511224155818472004042705501224155818482005042505481223155918482006042305471223155918492008042105451223155918502009042005441223160018512010041805431222160018522011041605411222160018532012041505401222160018542013041305381221160118552015041105371221160118562016040905351221160118572017040805341221160118582018040605321221160118592019040405311220160218592020040305301220160219002022040105281220160219012023035905271220160219022024035805261219160219032025035605241219160319042027035405231219160319052028035305221219160319062029035105201219160319072030034905191218160319082032034805181218160419092033034605171218160419102034034405151218160419112035034305141218160419122037",
+    "034105131218160419122038034005121218160519132039033805111218160519142041033705101217160519152042033505091217160519162043033405081217160519172044033205061217160619182046033105051217160619192047032905041217160619202048032805031217160619212050032605021217160619222051032505021217160619222052032405011217160719232054032205001217160719242055032104591217160719252056032004581217160719262057031804571217160719272059031704561217160819282100031604561217160819292101031504551217160819292102031404541217160819302104031304531217160819312105031204531217160919322106031104521217160919332107031004521217160919332108030904511218160919342109030804501218161019352110030704501218161019362112030604491218161019362113030504491218161019372114030404491218161019382115",
+    "030404481218161119392116030304481219161119392117030204481219161119402118030204471219161119412119030104471219161219412119030004471219161219422120030004461219161219422121030004461220161219432122025904461220161319432123025904461220161319442123025804461220161319442124025804461220161319452125025804461221161419452125025804461221161419462126025804461221161419462126025804461221161419472127025804461221161519472127025804461222161519472128025804461222161519482128025804461222161519482128025804471222161519482129025804471223161619482129025904471223161619482129025904471223161619492129025904481223161619492129030004481223161619492129030004481224161719492129030104491224161719492129030104491224161719492129030204501224161719492129",
+    "030204501224161719492129030304501225161819492128030404511225161819492128030404511225161819492128030504521225161819482127030604531225161819482127030704531225161819482126030804541226161819482126030904541226161819472125031004551226161819472125031104561226161819472124031204561226161919462123031304571226161919462123031404581226161919452122031504581227161919452121031604591227161919442120031705001227161919442119031805001227161919432118031905011227161919432117032005021227161819422116032105031227161819412115032305031227161819412114032405041227161819402113032505051227161819392112032605061227161819382111032805071227161819382110032905071227161819372109033005081227161719362107033105091227161719352106033305101227161719342105033405111227161719332103",
+    "033505121227161619322102033605121227161619312101033805131227161619302059033905141227161619292058034005151227161519282057034205161227161519272055034305171226161519262054034405181226161419252052034505181226161419242051034705191226161319232049034805201226161319222048034905211226161219202046035005221226161219192044035205231225161119182043035305241225161119172041035405251225161019152040035505251225161019142038035705261225160919132036035805271224160919122035035905281224160819102033040005291224160719092031040205301224160719082030040305311223160619062028040405311223160519052026040505321223160519032025040605331223160419022023040705341222160319012021040905351222160318592020041005361222160218582018041105371221160118562016041205371221160018552014",
+    "041305381221155918532013041405391220155918522011041505401220155818502009041705411220155718492008041805421219155618472006041905431219155518462004042005431219155418442002042105441218155318432001042205451218155218411959042305461218155218401957042405471217155118381955042505481217155018371954042605481217154918351952042705491216154818331950042805501216154718321949042905511216154618301947043005521215154518291945043105531215154418271943043205531215154318261942043305541214154218241940043405551214154118221938043505561213154018211937043605571213153918191935043705581213153818181933043805591212153618161932043906001212153518151930044006001212153418131929044106011211153318121927044206021211153218101925044306031211153118091924",
+    "044406041210153018071922044406051210152918051921044506061210152818041919044606071209152718021918044706071209152618011916044806081209152517591914044906091209152417581913045006101208152217561911045106111208152117551910045206121208152017531909045306131207151917521907045406141207151817511906045506151207151717491904045506161207151617481903045606171206151517461902045706181206151417451900045806191206151317431859045906201206151217421858050006211206151117411856050106221205151017391855050206231205150917381854050306241205150817371852050406251205150717351851050506261205150617341850050506271205150517331849050606281205150417321848050706291205150317301847050806301204150217291846050906311204150117281844051006321204150017271843051106331204145917261842",
+    "051206341204145817251841051306351204145717241840051406361204145717231840051506371204145617211839051606381204145517201838051706391204145417191837051706401204145317181836051806411204145317181835051906421204145217171834052006431204145117161834052106441205145017151833052206451205145017141832052306461205144917131832052406481205144917121831052506491205144817121830052606501205144717111830052706511205144717101829052806521206144617101829052806531206144617091828052906541206144517081828053006551206144517081827053106561207144517071827053206571207144417071826053306581207144417061826053406591207144417061826053507001208144317051826053607011208144317051825053607021208144317051825053707031209144317041825053807041209144217041825",
+    "053907051209144217041825054007061210144217041825054107071210144217031825054107081211144217031825054207091211144217031825054307101211144217031825054407111212144217031825054507111212144217031825054507121213144217031825054607131213144217031825054707141214144317031825054707151214144317041825054807151215144317041826054907161215144317041826054907171215144417041826055007171216144417051827055107181216144417051827055107191217144517051827055207191217144517061828055207201218144517061828055307201218144617061829055307211219144617071829055407211219144717071830055407221220144717081830055507221220144817091831055507231221144917091831055607231221144917101832055607231222145017111833055607241222145017111833055707241223145117121834055707241223145217131835"
+  ],
+  2027: [
+    "055707241224145317131835055707241224145317141836055807251225145417151837055807251225145517161838055807251226145617171838055807251226145617181839055807251227145717181840055807251227145817191841055807251227145917201841055807241228150017211842055807241228150117221843055807241229150217231844055807241229150217241845055807241229150317251846055807231230150417261847055707231230150517271848055707231230150617281849055707221231150717291849055707221231150817301850055607211231150917321851055607211232151017331852055607201232151117341853055507201232151217351854055507191233151317361855055407191233151417371856055407181233151517381857055307171233151617391858055307161233151717401859055207161234151817411900055207151234151817431901055107141234151917441902",
+    "055007131234152017451903055007121234152117461904054907121234152217471905054807111234152317481906054707101235152417491907054607091235152517501908054607081235152617521909054507071235152717531910054407061235152817541911054307051235152817551912054207041235152917561913054107031235153017571914054007011235153117581915053907001235153217591916053806591235153318001917053706581235153318011918053606571235153418021918053506561235153518041919053306541234153618051920053206531234153718061921053106521234153718071922053006511234153818081923052906491234153918091924052706481234154018101925052606471234154018111926052506451234154118121927052406441233154218131928052206421233154218141929",
+    "052106411233154318151930051906401233154418161931051806381233154418171932051706371232154518181933051506351232154518191934051406341232154618201935051206331232154718211936051106311232154718221937050906301231154818231938050806281231154818241939050606271231154918251940050506251231154918261941050306241230155018271942050206221230155018281943050006211230155118291944045906191229155118301945045706181229155218311946045506161229155218321947045406151229155318331948045206131228155318331949045106121228155418341950044906101228155418351951044706091227155418361952044606071227155518371953044406051227155518381954044206041226155518391955044106021226155618401956043906011226155618411957043705591226155618421959043605581225155718432000043405561225155718442001",
+    "043205551225155718452002043005531224155818452003042905521224155818462004042705501224155818472005042505491224155918482006042405471223155918492007042205461223155918502008042005441223155918512010041805431222160018522011041705411222160018532012041505401222160018542013041305391222160018552014041205371221160118562015041005361221160118562017040805341221160118572018040605331221160118582019040505311220160218592020040305301220160219002021040105291220160219012023040005271220160219022024035805261219160219032025035605251219160319042026035505231219160319052028035305221219160319062029035105211219160319072030035005191219160319082031034805181218160419092033034605171218160419092034034505161218160419102035034305151218160419112036",
+    "034205131218160419122038034005121218160519132039033905111218160519142040033705101217160519152042033505091217160519162043033405081217160519172044033205071217160519182045033105061217160619192047033005051217160619202048032805041217160619202049032705031217160619212051032505021217160619222052032405011217160719232053032305001217160719242054032104591217160719252056032004581217160719262057031904571217160719272058031804571217160819272100031604561217160819282101031504551217160819292102031404541217160819302103031304541217160819312104031204531217160919322106031104521217160919322107031004521217160919332108030904511218160919342109030804511218161019352110030704501218161019362111030604501218161019362112030504491218161019372113030404491218161019382114",
+    "030404481218161119382115030304481219161119392116030204481219161119402117030204471219161119402118030104471219161219412119030104471219161219422120030004471219161219422121030004461220161219432122025904461220161319432122025904461220161319442123025904461220161319442124025804461220161319452125025804461221161319452125025804461221161419462126025804461221161419462126025804461221161419462127025804461221161419472127025804461222161519472128025804461222161519472128025804461222161519482128025804471222161519482128025804471222161619482129025904471223161619482129025904471223161619492129025904481223161619492129030004481223161619492129030004481224161719492129030104491224161719492129030104491224161719492129030204491224161719492129",
+    "030204501224161719492129030304501225161719492128030404511225161819492128030404511225161819492128030504521225161819482127030604521225161819482127030704531225161819482126030804541226161819482126030804541226161819472125030904551226161819472125031004551226161819472124031104561226161819462124031204571226161919462123031304571226161919462122031404581227161919452121031604591227161919452120031705001227161919442120031805001227161919432119031905011227161919432118032005021227161819422117032105031227161819422116032205031227161819412115032405041227161819402114032505051227161819392112032605061227161819392111032705061227161819382110032905071227161819372109033005081227161719362108033105091227161719352106033205101227161719342105033405111227161719342104",
+    "033505111227161719332102033605121227161619322101033705131227161619312100033905141227161619302058034005151227161519292057034105161227161519282055034305171227161519262054034405171226161419252052034505181226161419242051034605191226161319232049034805201226161319222048034905211226161219212046035005221226161219202045035105231225161219182043035305231225161119172042035405241225161019162040035505251225161019152038035605261225160919132037035805271224160919122035035905281224160819112034040005291224160819092032040105301224160719082030040205301223160619072029040405311223160619052027040505321223160519042025040605331223160419022023040705341222160319012022040805351222160318592020041005361222160218582018041105361221160118572017041205371221160018552015",
+    "041305381221160018542013041405391221155918522011041505401220155818512010041605411220155718492008041705411220155618482006041805421219155518462005041905431219155418452003042105441219155418432001042205451218155318421959042305461218155218401958042405471217155118381956042505471217155018371954042605481217154918351952042705491216154818341951042805501216154718321949042905511216154618311947043005521215154518291946043105521215154418281944043205531215154318261942043305541214154218241941043405551214154118231939043505561214154018211937043605571213153918201936043705581213153818181934043805581213153718171932043905591212153618151931044006001212153518141929044006011212153418121927044106021211153218101926044206031211153118091924",
+    "044306041211153018071923044406051210152918061921044506051210152818041919044606061210152718031918044706071209152618011916044806081209152518001915044906091209152417581913045006101208152317571912045106111208152217551910045206121208152017541909045306131208151917521907045306141207151817511906045406151207151717491905045506161207151617481903045606161207151517471902045706171206151417451901045806181206151317441859045906191206151217421858050006201206151117411857050106211206151017401855050206221205150917381854050306231205150817371853050306241205150717361852050406251205150617351850050506261205150517331849050606271205150417321848050706281205150317311847050806291204150217301846050906301204150117281845051006311204150017271844051106321204145917261843",
+    "051206331204145817251842051306351204145817241841051406361204145717231840051406371204145617221839051506381204145517211838051606391204145417201837051706401204145417191836051806411204145317181835051906421204145217171835052006431204145117161834052106441205145117151833052206451205145017141832052306461205144917131832052406471205144917131831052506481205144817121830052506491205144817111830052606501205144717101829052706521206144617101829052806531206144617091828052906541206144617081828053006551206144517081827053106561207144517071827053206571207144417071827053306581207144417061826053406591207144417061826053407001208144317051826053507011208144317051825053607021208144317051825053707031209144317041825053807041209144217041825",
+    "053907051209144217041825054007061210144217041825054007071210144217041825054107081210144217031825054207091211144217031825054307091211144217031825054407101212144217031825054407111212144217031825054507121213144217031825054607131213144217031825054707141213144217031825054707141214144317041825054807151214144317041826054907161215144317041826054907171215144317041826055007171216144417041827055007181216144417051827055107191217144417051827055207191217144517061828055207201218144517061828055307201218144617061829055307211219144617071829055407211219144717071830055407221220144717081830055507221220144817081831055507231221144817091831055507231221144917101832055607231222145017101832055607231222145017111833055607241223145117121834055707241223145217121834"
+  ]
 };
-function birimListeDoldur(kategori){
-  const ddlFrom = document.getElementById("birimFrom"), ddlTo = document.getElementById("birimTo");
-  ddlFrom.innerHTML=""; ddlTo.innerHTML="";
-  let liste;
-  if(kategori==="Sıcaklık") liste = ["Celsius","Fahrenheit","Kelvin"];
-  else liste = Object.keys(BIRIM_CARPAN[kategori]);
-  liste.forEach(k=>{ ddlFrom.appendChild(new Option(k,k)); ddlTo.appendChild(new Option(k,k)); });
-  ddlFrom.selectedIndex = 0;
-  ddlTo.selectedIndex = liste.length>1 ? 1 : 0;
-}
-document.getElementById("birimKategori").addEventListener("change", (e)=> birimListeDoldur(e.target.value));
-function sicakliktanCelsius(deger,birim){
-  if(birim==="Celsius") return deger;
-  if(birim==="Fahrenheit") return (deger-32)*5/9;
-  if(birim==="Kelvin") return deger-273.15;
-  return deger;
-}
-function celsiustenCevir(c,birim){
-  if(birim==="Celsius") return c;
-  if(birim==="Fahrenheit") return c*9/5+32;
-  if(birim==="Kelvin") return c+273.15;
-  return c;
-}
-document.getElementById("btnBirim").addEventListener("click", ()=>{
-  const kategori = document.getElementById("birimKategori").value;
-  const deger = document.getElementById("birimDeger").value.trim().replace(",",".");
-  const from = document.getElementById("birimFrom").value;
-  const to = document.getElementById("birimTo").value;
-  if(!calcIsNumber(deger)){ document.getElementById("birimSonuc").textContent = "Geçerli değer girin"; return; }
-  const D = Number(deger);
-  let sonuc;
-  if(kategori==="Sıcaklık"){ sonuc = celsiustenCevir(sicakliktanCelsius(D,from), to); }
-  else { const carp = BIRIM_CARPAN[kategori]; sonuc = (D*carp[from])/carp[to]; }
-  document.getElementById("birimSonuc").textContent = `${D} ${from} = ${Math.round(sonuc*10000)/10000} ${to}`;
-});
-birimListeDoldur("Uzunluk");
 
-let swRunning=false, swElapsedMs=0, swStartTs=0, swLaps=[], swLastLapMs=0;
-let cdRunning=false, cdLeftMs=0, cdTotalMs=0, cdStartTs=0;
+/* Dini bayramlar: her yıl için bayramın 1. günü. Arefe öğleden sonrası da tatildir. */
+const BAYRAMLAR = {
+  2026: { ramazan: "2026-03-20", kurban: "2026-05-27" },
+  2027: { ramazan: "2027-03-09", kurban: "2027-05-16" }
+};
 
-document.getElementById("btnModeSW").addEventListener("click", ()=>{
-  document.getElementById("btnModeSW").classList.add("active");
-  document.getElementById("btnModeCD").classList.remove("active");
-  document.getElementById("kronSW").style.display="block";
-  document.getElementById("kronCD").style.display="none";
-});
-document.getElementById("btnModeCD").addEventListener("click", ()=>{
-  document.getElementById("btnModeCD").classList.add("active");
-  document.getElementById("btnModeSW").classList.remove("active");
-  document.getElementById("kronCD").style.display="block";
-  document.getElementById("kronSW").style.display="none";
-});
+/* Hicri ayların ilk günleri (Diyanet takvimi). Son satır, listenin bittiği günü gösterir. */
+const HICRI = [
+  ["2025-12-21","Recep",1447],["2026-01-20","Şaban",1447],["2026-02-19","Ramazan",1447],["2026-03-20","Şevval",1447],
+  ["2026-04-18","Zilkade",1447],["2026-05-18","Zilhicce",1447],["2026-06-16","Muharrem",1448],["2026-07-15","Safer",1448],
+  ["2026-08-14","Rebiülevvel",1448],["2026-09-12","Rebiülahir",1448],["2026-10-12","Cemaziyelevvel",1448],["2026-11-10","Cemaziyelahir",1448],
+  ["2026-12-10","Recep",1448],["2027-01-09","Şaban",1448],["2027-02-08","Ramazan",1448],["2027-03-09","Şevval",1448],
+  ["2027-04-08","Zilkade",1448],["2027-05-07","Zilhicce",1448],["2027-06-06","Muharrem",1449],["2027-07-05","Safer",1449],
+  ["2027-08-03","Rebiülevvel",1449],["2027-09-02","Rebiülahir",1449],["2027-10-01","Cemaziyelevvel",1449],["2027-10-31","Cemaziyelahir",1449],
+  ["2027-11-29","Recep",1449],["2027-12-29","Şaban",1449],["2028-01-01",null,0]
+];
 
-function formatStopwatch(ms){
-  ms = Math.max(0, Math.round(ms));
-  const totalCs = Math.floor(ms/10);
-  const cs = totalCs % 100;
-  const totalSec = Math.floor(totalCs/100);
-  const s = totalSec % 60;
-  const m = Math.floor(totalSec/60);
-  return `${pad2(m)}:${pad2(s)}.${pad2(cs)}`;
-}
-function formatCountdown(ms){
-  let totalSec = Math.max(0, Math.round(ms/1000));
-  const h = Math.floor(totalSec/3600);
-  const m = Math.floor((totalSec%3600)/60);
-  const s = totalSec%60;
-  return `${pad2(h)}:${pad2(m)}:${pad2(s)}`;
-}
-function kronLoop(){
-  if(swRunning){
-    swElapsedMs = Date.now() - swStartTs;
-    document.getElementById("swDisplay").textContent = formatStopwatch(swElapsedMs);
+/* Her yıl aynı güne gelen resmî tatiller: [ay-gün, ad, başladığı yıl, yarım gün mü] */
+const SABIT_TATIL = [
+  ["01-01","Yılbaşı",1936],["04-23","Ulusal Egemenlik ve Çocuk Bayramı",1921],["05-01","Emek ve Dayanışma Günü",2009],
+  ["05-19","Atatürk'ü Anma, Gençlik ve Spor Bayramı",1938],["07-15","Demokrasi ve Millî Birlik Günü",2017],
+  ["08-30","Zafer Bayramı",1926],["10-28","Cumhuriyet Bayramı arefesi",1925,true],["10-29","Cumhuriyet Bayramı",1925]
+];
+
+/* Not parolasının SHA-256 özeti ("takvim-not:" + parola). Değiştirmek için README'ye bakın. */
+const PAROLA_OZETI = "63733fe11e45dad45e8f18ca29d09ac951dea5d38fe205268e51ca8454fa2024";
+
+/* ============ ORTAK ============ */
+const $ = id => document.getElementById(id);
+const AYLAR = ["Ocak","Şubat","Mart","Nisan","Mayıs","Haziran","Temmuz","Ağustos","Eylül","Ekim","Kasım","Aralık"];
+const GUNLER = ["Pazar","Pazartesi","Salı","Çarşamba","Perşembe","Cuma","Cumartesi"];
+const VAKIT_AD = ["İmsak","Güneş","Öğle","İkindi","Akşam","Yatsı"];
+const VAKIT_EK = ["'a","'e","'ye","'ye","'a","'ya"];
+const iki = n => String(n).padStart(2,"0");
+const anahtar = d => `${d.getFullYear()}-${iki(d.getMonth()+1)}-${iki(d.getDate())}`;
+const tarih = k => { const [y,a,g] = k.split("-").map(Number); return new Date(y,a-1,g); };
+const gunEkle = (d,n) => new Date(d.getFullYear(), d.getMonth(), d.getDate()+n);
+const gunFarki = (a,b) => Math.round((Date.UTC(b.getFullYear(),b.getMonth(),b.getDate()) - Date.UTC(a.getFullYear(),a.getMonth(),a.getDate()))/864e5);
+const aydaGun = (y,a) => new Date(y,a+1,0).getDate();
+
+/* Öğe üretici: metin her zaman metin olarak yazılır, HTML olarak yorumlanmaz. */
+function oge(ad, ozellik, ...cocuk){
+  const e = document.createElement(ad);
+  for(const [k,v] of Object.entries(ozellik||{})){
+    if(v===false || v==null) continue;
+    if(k.startsWith("on")) e.addEventListener(k.slice(2), v);
+    else if(k==="class") e.className = v;
+    else e.setAttribute(k, v===true ? "" : v);
   }
-  if(cdRunning){
-    const kalan = cdTotalMs - (Date.now() - cdStartTs);
-    if(kalan<=0){
-      cdRunning=false; cdLeftMs=0;
-      document.getElementById("cdDisplay").textContent = "00:00:00";
-      document.getElementById("btnCDStartStop").textContent = "Başlat";
-      const cdName = document.getElementById("cdName").value.trim();
-      document.getElementById("alertMsg").textContent = cdName ? `⏱ Süre doldu: ${cdName}` : "⏱ Süre doldu!";
-      alertBox.classList.add("show");
-      try{ document.getElementById("alarmSound").play().catch(()=>{}); }catch(e){}
-    } else {
-      cdLeftMs = kalan;
-      document.getElementById("cdDisplay").textContent = formatCountdown(kalan);
+  e.append(...cocuk.filter(c => c!=null && c!==false));
+  return e;
+}
+const depo = {
+  oku(ad, yedek){ try{ return JSON.parse(localStorage.getItem(ad)) ?? yedek; }catch(e){ return yedek; } },
+  yaz(ad, deger){
+    try{ localStorage.setItem(ad, JSON.stringify(deger)); return true; }
+    catch(e){ bildir("Kaydedilemedi: tarayıcı bu sayfanın veri saklamasına izin vermiyor."); return false; }
+  }
+};
+
+/* Türkçe sayı okuma: "1.234,56" → 1234.56, "1,5" → 1.5, "1.5" → 1.5, "1.234" → 1234. Geçersizse NaN. */
+function sayi(m){
+  m = String(m).replace(/[\s₺%]/g,"").replace("−","-");
+  if(!/^-?[\d.,]+$/.test(m) || !/\d/.test(m)) return NaN;
+  if(m.includes(",")) m = m.replace(/\./g,"").replace(",",".");
+  else if(/^-?[1-9]\d{0,2}(\.\d{3})+$/.test(m)) m = m.replace(/\./g,"");
+  return Number(m);
+}
+const yaz = (n, enCok=2, enAz=0) => (Object.is(n,-0)?0:n).toLocaleString("tr-TR",{maximumFractionDigits:enCok,minimumFractionDigits:enAz});
+const para = n => yaz(n,2,2)+" ₺";
+
+/* ============ BİLDİRİM VE SES ============ */
+let sesKutusu = null, zil = null;
+function sesiHazirla(){
+  try{ sesKutusu = sesKutusu || new (window.AudioContext||window.webkitAudioContext)(); if(sesKutusu.state==="suspended") sesKutusu.resume(); }catch(e){}
+}
+addEventListener("pointerdown", sesiHazirla); addEventListener("keydown", sesiHazirla);
+function bip(){
+  if(!sesKutusu || sesKutusu.state!=="running") return;
+  [0,.2,.4].forEach(g => {
+    const o = sesKutusu.createOscillator(), k = sesKutusu.createGain(), t = sesKutusu.currentTime+g;
+    o.frequency.value = 880; o.connect(k).connect(sesKutusu.destination);
+    k.gain.setValueAtTime(.0001,t); k.gain.exponentialRampToValueAtTime(.35,t+.02); k.gain.exponentialRampToValueAtTime(.0001,t+.15);
+    o.start(t); o.stop(t+.16);
+  });
+}
+function zilSustur(){ clearInterval(zil); zil = null; }
+function bildir(metin, {alarm=false, dugme="Kapat", is=null}={}){
+  const kutu = oge("div",{class:alarm?"alarm":""}, oge("span",{},metin), oge("button",{type:"button",onclick(){ kapat(); if(is) is(); }},dugme));
+  function kapat(){ kutu.remove(); if(!document.querySelector(".alarm")){ zilSustur(); baslikGuncelle(); } }
+  $("bildirimler").append(kutu);
+  if(alarm){ // 30 saniye ya da kapatılana kadar çalar; yazısı kapatılana kadar kalır
+    zilSustur(); bip(); let kez = 0; zil = setInterval(() => { bip(); if(++kez>=20) zilSustur(); }, 1500); baslikGuncelle();
+  }else setTimeout(kapat, 7000);
+}
+function baslikGuncelle(){
+  const a = document.querySelector(".alarm span");
+  document.title = a ? "Uyarı: "+a.textContent : gs.bitis ? $("gsEkran").textContent+" kaldı" : "Takvim ve Araçlar";
+}
+
+/* ============ TAKVİM VERİSİ ============ */
+function vakitBul(d){
+  const yillar = Object.keys(VAKITLER).map(Number), y = d.getFullYear();
+  const kaynak = VAKITLER[y] ? y : y<yillar[0] ? yillar[0] : yillar.at(-1);
+  const satir = VAKITLER[kaynak][d.getMonth()], g = Math.min(d.getDate(), satir.length/24)-1; // 29 Şubat yoksa 28 Şubat
+  const s = satir.slice(g*24, g*24+24);
+  return { kaynak, dk: [0,4,8,12,16,20].map(i => +s.slice(i,i+2)*60 + +s.slice(i+2,i+4)) };
+}
+const saatYaz = dk => `${iki(Math.floor(dk/60))}:${iki(dk%60)}`;
+const tatilOnbellek = {};
+function tatiller(y){
+  if(tatilOnbellek[y]) return tatilOnbellek[y];
+  const t = {}, b = BAYRAMLAR[y];
+  for(const [ag,ad,ilk,yarim] of SABIT_TATIL) if(y>=ilk) t[`${y}-${ag}`] = {ad, yarim:!!yarim};
+  if(b) for(const [bas,ad,gun] of [[b.ramazan,"Ramazan Bayramı",3],[b.kurban,"Kurban Bayramı",4]])
+    for(let i=0;i<=gun;i++){
+      const k = anahtar(gunEkle(tarih(bas),i-1)), yeni = i ? `${ad} ${i}. gün` : `${ad} arefesi`;
+      t[k] = t[k] ? {ad:`${t[k].ad}, ${yeni}`, yarim:t[k].yarim && !i} : {ad:yeni, yarim:!i};
+    }
+  return tatilOnbellek[y] = t;
+}
+function hicri(k){
+  for(let i=HICRI.length-2;i>=0;i--) if(k>=HICRI[i][0])
+    return k<HICRI.at(-1)[0] ? `${gunFarki(tarih(HICRI[i][0]),tarih(k))+1} ${HICRI[i][1]} ${HICRI[i][2]}` : "";
+  return "";
+}
+function haftaNo(d){
+  const p = gunEkle(d, 4-(d.getDay()||7));
+  return Math.ceil((gunFarki(new Date(p.getFullYear(),0,1),p)+1)/7);
+}
+
+/* ============ YAPRAK ============ */
+let bugun = anahtar(new Date()), secili = bugun;
+let gorunen = {y:tarih(bugun).getFullYear(), a:tarih(bugun).getMonth()};
+
+function yaprakCiz(cevir){
+  const d = tarih(secili), y = d.getFullYear(), t = tatiller(y)[secili], h = hicri(secili);
+  const kacinci = gunFarki(new Date(y,0,1),d)+1, kalan = gunFarki(d,new Date(y,11,31));
+  $("yAy").textContent = `${AYLAR[d.getMonth()].toLocaleUpperCase("tr")} ${y}`;
+  $("yRakam").textContent = d.getDate();
+  $("yGun").textContent = GUNLER[d.getDay()];
+  $("yaprak").classList.toggle("kizil", d.getDay()%6===0 || (!!t && !t.yarim));
+  $("yOzel").hidden = !t; $("yOzel").textContent = t ? t.ad : "";
+  $("yKunye").replaceChildren(`${h ? h+" · " : ""}${haftaNo(d)}. hafta`, oge("br"), `Yılın ${kacinci}. günü · ${kalan ? `yıl sonuna ${kalan} gün` : "yılın son günü"}`);
+  const v = vakitBul(d);
+  $("vakitNot").textContent = v.kaynak===y
+    ? `Vakitler Diyanet'in ${y} Batman takviminden alınmıştır.`
+    : `Vakitler Diyanet'in ${v.kaynak} Batman takviminden alınmıştır; ${y} için bir iki dakika oynayabilir.`;
+  if(cevir){ const g = $("gunYuz"); g.classList.remove("cevir"); void g.offsetWidth; g.classList.add("cevir"); }
+  seritCiz(v.dk); vakitGuncelle();
+}
+function seritCiz(dk){
+  const p = dk.map(x => +(x/14.4).toFixed(2)), gece = "#1B2A4E", gunduz = "#7DB7E8";
+  $("serit").style.background = `linear-gradient(90deg,${gece} ${p[0]}%,#E58A4E ${p[1]}%,${gunduz} ${p[1]+4}%,${gunduz} ${p[3]}%,#E0673C ${p[4]}%,${gece} ${p[5]}%)`;
+  $("serit").replaceChildren(...p.map(x => oge("i",{style:`left:${x}%`})));
+  vakitIzi = "";
+}
+let vakitIzi = "";
+function vakitGuncelle(){
+  const n = new Date(), iz = `${secili}|${bugun}|${n.getHours()}:${n.getMinutes()}|${n.getSeconds()>0}`;
+  if(iz===vakitIzi && $("serit").childElementCount) return; vakitIzi = iz; // yalnız değişince çiz: her saniye yenilenen düğmeye basılamaz
+  const d = tarih(secili), dk = vakitBul(d).dk, bugunMu = secili===bugun;
+  const su = n.getHours()*60+n.getMinutes();
+  let sira = -1, simdi = -1;
+  if(bugunMu){ sira = dk.findIndex(x => x>su); simdi = sira===-1 ? 5 : sira-1; }
+  $("vakitler").replaceChildren(...dk.map((x,i) => oge("li",{class:i===sira?"sirada":i===simdi?"simdi":null}, VAKIT_AD[i], oge("strong",{},saatYaz(x)))));
+  $("serit").querySelector("b")?.remove();
+  if(bugunMu) $("serit").append(oge("b",{style:`left:${(su/14.4).toFixed(2)}%`}));
+  const kalan = $("kalan");
+  if(bugunMu){
+    const i = sira===-1 ? 0 : sira, hedefDk = sira===-1 ? vakitBul(gunEkle(d,1)).dk[0]+1440 : dk[sira];
+    const k = hedefDk-su-(n.getSeconds()>0?1:0), sa = Math.floor(k/60);
+    kalan.replaceChildren(oge("span",{},`${VAKIT_AD[i]}${VAKIT_EK[i]} kalan`), oge("strong",{}, sa ? `${sa} sa${k%60 ? ` ${k%60} dk` : ""}` : k ? `${k} dk` : "1 dk'dan az"));
+  }else{
+    const f = gunFarki(tarih(bugun),d);
+    kalan.replaceChildren(oge("span",{}, f===1?"Yarın":f===-1?"Dün":`${yaz(Math.abs(f))} gün ${f>0?"sonra":"önce"}`), oge("button",{type:"button",onclick:bugunGit},"Bugüne dön"));
+  }
+}
+
+/* ============ AY ============ */
+function ayCiz(){
+  const {y,a} = gorunen, t = tatiller(y), bosluk = (new Date(y,a,1).getDay()+6)%7;
+  $("aySec").value = a; $("yilSec").value = y;
+  const odak = secili.startsWith(`${y}-${iki(a+1)}`) ? secili : `${y}-${iki(a+1)}-01`;
+  $("gunler").replaceChildren(...Array.from({length:aydaGun(y,a)},(_,i) => {
+    const d = new Date(y,a,i+1), k = anahtar(d), sayac = (NOTLAR[k]||[]).length, tt = t[k];
+    const sinif = [k===bugun&&"bugun", tt?(tt.yarim?"yarim":"tatil"):d.getDay()%6===0&&"sonu", sayac&&"notlu"].filter(Boolean).join(" ");
+    return oge("button",{type:"button","data-gun":k,class:sinif||null,"aria-pressed":String(k===secili),"aria-current":k===bugun?"date":null,
+      tabindex:k===odak?0:-1, title:tt?tt.ad:null, style:i?null:`grid-column-start:${bosluk+1}`,
+      "aria-label":`${i+1} ${AYLAR[a]} ${y} ${GUNLER[d.getDay()]}${tt?", "+tt.ad:""}${sayac?`, ${sayac} not`:""}`}, String(i+1));
+  }));
+  const on = `${y}-${iki(a+1)}-`, liste = [];
+  for(const k of Object.keys(t).filter(k => k.startsWith(on)).sort()){ // ardışık bayram günlerini tek satırda topla
+    const ad = t[k].ad.replace(/ \d\. gün$/,""), son = liste.at(-1), g = +k.slice(8);
+    if(son && son.ad===ad && son.bit===g-1) son.bit = g; else liste.push({ad,bas:g,bit:g,yarim:t[k].yarim});
+  }
+  $("tatiller").replaceChildren(
+    ...liste.map(x => oge("li",{}, oge("b",{}, `${x.bas}${x.bit>x.bas?"–"+x.bit:""} ${AYLAR[a]}`), oge("span",{}, x.ad+(x.yarim?" (öğleden sonra)":"")))),
+    ...(BAYRAMLAR[y] ? [] : [oge("li",{class:"bilgi"},`${y} yılının dini bayramları takvimde işaretli değil.`)]));
+}
+function gunSec(k, odakla){
+  const degisti = k!==secili; secili = k;
+  const d = tarih(k); gorunen = {y:d.getFullYear(), a:d.getMonth()};
+  notVazgec(); ayCiz(); yaprakCiz(degisti); notCiz();
+  if(odakla) $("gunler").querySelector(`[data-gun="${k}"]`)?.focus();
+}
+function ayGit(n){ const d = new Date(gorunen.y,gorunen.a+n,1); gorunen = {y:d.getFullYear(),a:d.getMonth()}; ayCiz(); }
+function bugunGit(){ gunSec(bugun); }
+
+AYLAR.forEach((ad,i) => $("aySec").add(new Option(ad,i)));
+$("ayGeri").onclick = () => ayGit(-1);
+$("ayIleri").onclick = () => ayGit(1);
+$("aySec").onchange = e => { gorunen.a = +e.target.value; ayCiz(); };
+$("yilSec").onchange = e => { const y = Math.round(+e.target.value); if(y>=1900 && y<=2200) gorunen.y = y; ayCiz(); };
+$("gunler").onclick = e => { const b = e.target.closest("button"); if(b) gunSec(b.dataset.gun, true); };
+$("gunler").onkeydown = e => {
+  const b = e.target.closest("button"), adim = {ArrowLeft:-1,ArrowRight:1,ArrowUp:-7,ArrowDown:7}[e.key];
+  if(!b) return;
+  const d = tarih(b.dataset.gun);
+  if(adim) gunSec(anahtar(gunEkle(d,adim)), true);
+  else if(e.key==="PageUp" || e.key==="PageDown") gunSec(anahtar(ayEkle(d,e.key==="PageUp"?-1:1)), true);
+  else return;
+  e.preventDefault();
+};
+
+/* ============ NOTLAR ============ */
+let NOTLAR = depo.oku("takvim_notlar",{}), duzenlenen = -1, kilitAcik = false;
+const notKaydi = () => depo.yaz("takvim_notlar",NOTLAR);
+
+async function ozet(m){
+  const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(m));
+  return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2,"0")).join("");
+}
+function parolaSor(){
+  if(kilitAcik) return Promise.resolve(true);
+  return new Promise(bitti => {
+    const kutu = $("parolaKutu"); $("parola").value = ""; $("parolaHata").textContent = "";
+    $("parolaForm").onsubmit = async e => {
+      e.preventDefault();
+      if(await ozet("takvim-not:"+$("parola").value)===PAROLA_OZETI){ kilitAcik = true; bitti(true); kutu.close(); }
+      else{ $("parolaHata").textContent = "Parola yanlış."; $("parola").select(); }
+    };
+    $("parolaVazgec").onclick = () => kutu.close();
+    kutu.onclose = () => bitti(kilitAcik);
+    kutu.showModal(); $("parola").focus();
+  });
+}
+function notCiz(){
+  const d = tarih(secili), liste = NOTLAR[secili]||[];
+  $("notBaslik").textContent = `${d.getDate()} ${AYLAR[d.getMonth()]} notları`;
+  const sirali = liste.map((n,i) => ({n,i})).sort((x,y) => (x.n.time||"99").localeCompare(y.n.time||"99"));
+  $("notListe").replaceChildren(...(sirali.length ? sirali.map(({n,i}) => oge("li",{},
+      oge("time",{},n.time||""), oge("p",{},n.text, n.rung&&oge("small",{},"Uyarı verildi")),
+      oge("div",{}, oge("button",{class:"sade",type:"button",onclick(){ notDuzenle(i); }},"Düzenle"), oge("button",{class:"sade",type:"button",onclick(){ notSil(secili,n); }},"Sil"))))
+    : [oge("li",{class:"bos"},"Bu güne not yazılmamış.")]));
+}
+function notDuzenle(i){
+  const n = NOTLAR[secili][i]; duzenlenen = i;
+  $("notMetin").value = n.text; $("notSaat").value = n.time||""; $("notKaydet").textContent = "Değişikliği kaydet"; $("notVazgec").hidden = false; $("notMetin").focus();
+}
+function notVazgec(){
+  duzenlenen = -1; $("notForm").reset(); $("notKaydet").textContent = "Notu ekle"; $("notVazgec").hidden = true;
+}
+async function notSil(gun, n){
+  if(!await parolaSor()) return;
+  const i = (NOTLAR[gun]||[]).indexOf(n); if(i<0) return;
+  NOTLAR[gun].splice(i,1); if(!NOTLAR[gun].length) delete NOTLAR[gun];
+  notKaydi(); notVazgec(); notCiz(); ayCiz();
+  bildir("Not silindi.",{dugme:"Geri al",is(){ (NOTLAR[gun] = NOTLAR[gun]||[]).splice(i,0,n); notKaydi(); notCiz(); ayCiz(); }});
+}
+$("notVazgec").onclick = notVazgec;
+$("notForm").onsubmit = async e => {
+  e.preventDefault();
+  const text = $("notMetin").value.trim(), time = $("notSaat").value.slice(0,5), gun = secili, i = duzenlenen;
+  if(!text){ $("notMetin").focus(); bildir("Önce not metnini yazın."); return; }
+  if(!await parolaSor()) return;
+  const liste = NOTLAR[gun] = NOTLAR[gun]||[];
+  if(i>=0 && liste[i]) liste[i] = {text,time,rung:false}; else liste.push({text,time,rung:false});
+  notKaydi(); notVazgec(); notCiz(); ayCiz();
+};
+let sonKontrol = Date.now();
+function alarmKontrol(){ // son kontrolden bu yana saati gelen notlar; bilgisayar uykudan dönünce kaçanlar da çıkar
+  const n = Date.now(); let d = tarih(anahtar(new Date(Math.max(sonKontrol, n-7*864e5)))), degisti = false;
+  for(; d<=n; d = gunEkle(d,1)) for(const not of NOTLAR[anahtar(d)]||[]){
+    if(!not.time || not.rung) continue;
+    const [s,k] = not.time.split(":").map(Number), an = +new Date(d.getFullYear(),d.getMonth(),d.getDate(),s,k);
+    if(an>sonKontrol && an<=n){
+      not.rung = degisti = true;
+      bildir(`${anahtar(d)===bugun?"":`${d.getDate()} ${AYLAR[d.getMonth()]} `}${not.time} ${not.text}`,{alarm:true});
     }
   }
+  sonKontrol = n;
+  if(degisti){ notKaydi(); notCiz(); }
 }
-setInterval(kronLoop, 100);
 
-document.getElementById("btnSWStartStop").addEventListener("click", (e)=>{
-  if(!swRunning){
-    swRunning = true;
-    swStartTs = Date.now() - swElapsedMs;
-    e.target.textContent = "Durdur"; e.target.classList.remove("btn-start"); e.target.classList.add("btn-stop");
-  } else {
-    swRunning = false;
-    e.target.textContent = "Başlat"; e.target.classList.remove("btn-stop"); e.target.classList.add("btn-start");
+/* ============ ARAÇ SEKMELERİ ============ */
+const ARACLAR = [["hesap","Hesap"],["yuzde","Yüzde"],["kdv","KDV"],["bki","BKİ"],["birim","Birim"],["tarih","Tarih"],["hedef","Hedef"],["kronometre","Kronometre"],["sayac","Geri sayım"],["yol","Yol"]];
+document.querySelectorAll(".arac").forEach(p => { p.id = "arac-"+p.dataset.arac; p.setAttribute("role","tabpanel"); p.setAttribute("aria-labelledby","sekme-"+p.dataset.arac); });
+$("sekmeler").append(...ARACLAR.map(([k,ad]) => oge("button",{type:"button",role:"tab",id:"sekme-"+k,"data-git":k,"aria-controls":"arac-"+k},ad)));
+function aracAc(k, odakla){
+  document.querySelectorAll(".arac").forEach(p => p.hidden = p.dataset.arac!==k);
+  document.querySelectorAll("#sekmeler button").forEach(b => { const s = b.dataset.git===k; b.setAttribute("aria-selected",s); b.tabIndex = s?0:-1; if(s&&odakla) b.focus(); });
+}
+function aracSec(k, odakla){ aracAc(k,odakla); try{ history.replaceState(null,"","#"+k); }catch(e){} }
+$("sekmeler").onclick = e => { const b = e.target.closest("button"); if(b) aracSec(b.dataset.git); };
+$("sekmeler").onkeydown = e => {
+  const i = ARACLAR.findIndex(x => x[0]===e.target.dataset.git), y = {ArrowLeft:i-1,ArrowRight:i+1,ArrowUp:i-5,ArrowDown:i+5,Home:0,End:9}[e.key];
+  if(y===undefined) return; e.preventDefault(); aracSec(ARACLAR[(y+10)%10][0], true);
+};
+function adrestenAc(ilk){
+  const k = location.hash.slice(1), var_ = ARACLAR.some(x => x[0]===k);
+  if(var_ || ilk) aracAc(var_?k:"hesap");
+  if(var_) $("araclar").scrollIntoView();
+}
+addEventListener("hashchange", () => adrestenAc(false));
+
+/* Sonuç kutusu: büyük değer + satırlar, ipucu ya da hata */
+function sonuc(id, buyuk, satirlar=[], ek=null){
+  $(id).replaceChildren(...[oge("div",{class:"buyuk"},buyuk), ek, satirlar.length && oge("dl",{},...satirlar.map(([a,b]) => oge("div",{},oge("dt",{},a),oge("dd",{},b))))].filter(Boolean));
+}
+const ipucu = (id,m) => $(id).replaceChildren(oge("p",{class:"ipucu"},m));
+const hata = (id,m) => $(id).replaceChildren(oge("p",{class:"hata"},m));
+const secim = ad => document.querySelector(`input[name="${ad}"]:checked`).value;
+const dolu = (...idler) => idler.every(i => $(i).value.trim()!=="");
+
+/* ============ HESAP MAKİNESİ ============ */
+function islemCoz(m){
+  const p = m.replace(/\s/g,"").replace(/[×x]/gi,"*").replace(/[÷:]/g,"/").replace(/−/g,"-").match(/[\d.,]+|[-+*/()]|./g)||[];
+  let i = 0;
+  const topla = () => { let v = carp(); while(p[i]==="+"||p[i]==="-") v = p[i++]==="+" ? v+carp() : v-carp(); return v; };
+  const carp = () => {
+    let v = tek();
+    while(i<p.length && p[i]!=="+" && p[i]!=="-" && p[i]!==")"){
+      if(p[i]==="*"){ i++; v *= tek(); }
+      else if(p[i]==="/"){ i++; const b = tek(); if(b===0) throw Error("Sıfıra bölünemez"); v /= b; }
+      else v *= tek(); // 2(3+4) gibi yazımlar çarpma sayılır
+    }
+    return v;
+  };
+  const tek = () => {
+    const t = p[i++];
+    if(t==="-") return -tek();
+    if(t==="+") return tek();
+    if(t==="("){ const v = topla(); if(i<p.length && p[i++]!==")") throw Error("Parantezleri kontrol edin"); return v; }
+    const v = t===undefined ? NaN : sayi(t);
+    if(Number.isNaN(v)) throw Error(t===undefined ? "İşlem yarım kalmış" : "İşlemi okuyamadım, yazımı kontrol edin");
+    return v;
+  };
+  const v = topla();
+  if(i<p.length) throw Error("Parantezleri kontrol edin");
+  if(!Number.isFinite(v)) throw Error("Sonuç çok büyük");
+  return v;
+}
+let hmBitti = false;
+const hmSayi = n => { const y = Number(n.toPrecision(12)); return (Math.abs(y)<1e15 && (y===0||Math.abs(y)>=1e-9) ? y.toLocaleString("tr-TR",{useGrouping:false,maximumFractionDigits:12}) : null); };
+function hmUst(m="", hataMi=false){ $("hmUst").textContent = m; $("hmUst").classList.toggle("hata",hataMi); }
+function hmBas(t){
+  const e = $("hmEkran"); let m = e.value;
+  if(t==="AC"){ e.value = ""; hmBitti = false; hmUst(); return; }
+  if(t==="="){
+    if(!m.trim()) return;
+    try{ const s = hmSayi(islemCoz(m)); if(s===null) throw Error("Sonuç gösterilemeyecek kadar büyük ya da küçük"); hmUst(m+" ="); e.value = s.replace("-","−"); hmBitti = true; }
+    catch(x){ hmUst(x.message,true); }
+    return;
   }
-});
-document.getElementById("btnSWLap").addEventListener("click", ()=>{
-  if(!swRunning) return;
-  const lapMs = swElapsedMs - swLastLapMs;
-  swLastLapMs = swElapsedMs;
-  swLaps.unshift({num: swLaps.length+1, lapMs:lapMs, totalMs: swElapsedMs});
-  const list = document.getElementById("swLapList");
-  list.innerHTML = "";
-  swLaps.forEach(l=>{
-    const div = document.createElement("div");
-    div.innerHTML = `<span>Tur ${l.num}</span><span>${formatStopwatch(l.lapMs)}</span><span>${formatStopwatch(l.totalMs)}</span>`;
-    list.appendChild(div);
-  });
-});
-document.getElementById("btnSWReset").addEventListener("click", ()=>{
-  swRunning=false; swElapsedMs=0; swLaps=[]; swLastLapMs=0;
-  document.getElementById("swDisplay").textContent = "00:00.00";
-  document.getElementById("swLapList").innerHTML = "";
-  const b = document.getElementById("btnSWStartStop");
-  b.textContent="Başlat"; b.classList.remove("btn-stop"); b.classList.add("btn-start");
-});
-
-function cdSyncDisplayFromInputs(){
-  const h = parseInt(document.getElementById("cdH").value)||0;
-  const m = parseInt(document.getElementById("cdM").value)||0;
-  const s = parseInt(document.getElementById("cdS").value)||0;
-  cdTotalMs = (h*3600+m*60+s)*1000;
-  document.getElementById("cdDisplay").textContent = formatCountdown(cdTotalMs);
-}
-["cdH","cdM","cdS"].forEach(id=> document.getElementById(id).addEventListener("input", ()=>{ if(!cdRunning) cdSyncDisplayFromInputs(); }));
-cdSyncDisplayFromInputs();
-
-document.getElementById("btnCDStartStop").addEventListener("click", (e)=>{
-  if(!cdRunning){
-    if(cdLeftMs<=0) cdSyncDisplayFromInputs();
-    if(cdTotalMs<=0) return;
-    cdRunning = true;
-    if(cdLeftMs<=0){ cdStartTs = Date.now(); }
-    else { cdStartTs = Date.now() - (cdTotalMs - cdLeftMs); }
-    e.target.textContent = "Durdur"; e.target.classList.remove("btn-start"); e.target.classList.add("btn-stop");
-  } else {
-    cdRunning = false;
-    cdLeftMs = cdTotalMs - (Date.now()-cdStartTs);
-    e.target.textContent = "Devam Et"; e.target.classList.remove("btn-stop"); e.target.classList.add("btn-start");
+  hmUst();
+  if(t==="⌫") m = hmBitti ? "" : m.slice(0,-1);
+  else if(t==="±"){
+    const a = m.match(/^(.*)\(−([\d.,]+)\)$/), b = m.match(/^−([\d.,]+)$/), c = m.match(/^(.*?)([\d.,]+)$/);
+    m = a ? a[1]+a[2] : b ? b[1] : c ? (c[1] ? `${c[1]}(−${c[2]})` : "−"+c[2]) : m;
   }
-});
-document.getElementById("btnCDReset").addEventListener("click", ()=>{
-  cdRunning=false; cdLeftMs=0;
-  cdSyncDisplayFromInputs();
-  const b = document.getElementById("btnCDStartStop");
-  b.textContent="Başlat"; b.classList.remove("btn-stop"); b.classList.add("btn-start");
-});
+  else if("+−×÷".includes(t)) m = m===""&&t!=="−" ? m : m.replace(/[+−×÷]$/,"")+t;
+  else m = (hmBitti ? "" : m)+t;
+  hmBitti = false; e.value = m; e.scrollLeft = e.scrollWidth;
+}
+$("hmTuslar").append(...["(",")","⌫","AC","7","8","9","÷","4","5","6","×","1","2","3","−","±","0",",","+","="].map(t =>
+  oge("button",{type:"button",class:"+−×÷".includes(t)?"islem":t==="AC"?"sil":t==="="?"esit":null,"aria-label":{"⌫":"Son karakteri sil","AC":"Temizle","±":"İşaret değiştir","÷":"Böl","×":"Çarp","−":"Çıkar","+":"Topla","=":"Hesapla",",":"Virgül"}[t]||null,onclick(){ hmBas(t); }},t)));
+$("hmEkran").oninput = e => { hmBitti = false; hmUst(); const p = e.target.selectionStart; e.target.value = e.target.value.replace(/\*/g,"×").replace(/\//g,"÷").replace(/-/g,"−"); e.target.setSelectionRange(p,p); };
+$("hmEkran").onkeydown = e => { if(e.key==="Enter"||e.key==="="){ e.preventDefault(); hmBas("="); } else if(e.key==="Escape") hmBas("AC"); };
 
-function yolToNum(s){
-  const cleaned = (s||"").trim().replace(",",".");
-  if(cleaned==="") return 0;
-  if(/^-?\d*\.?\d+$/.test(cleaned)) return Number(cleaned);
-  return 0;
+/* ============ HESAPLAR ============ */
+/* a → b arası yıl/ay/gün (+ saat). Ay sonları taşmaz: 31 Ocak + 1 ay = 28/29 Şubat. */
+function ayEkle(d,n){ const h = new Date(d.getFullYear(),d.getMonth()+n,1); return new Date(h.getFullYear(),h.getMonth(),Math.min(d.getDate(),aydaGun(h.getFullYear(),h.getMonth())),d.getHours(),d.getMinutes(),d.getSeconds()); }
+function sureAyir(a,b){
+  let ay = (b.getFullYear()-a.getFullYear())*12+b.getMonth()-a.getMonth();
+  if(ayEkle(a,ay)>b) ay--;
+  const r = ayEkle(a,ay); let gun = gunFarki(r,b);
+  let kalan = b-new Date(r.getFullYear(),r.getMonth(),r.getDate()+gun,r.getHours(),r.getMinutes(),r.getSeconds());
+  if(kalan<0){ gun--; kalan += 864e5; }
+  const sn = Math.floor(kalan/1000);
+  return {yil:Math.floor(ay/12), ay:ay%12, gun, sa:Math.floor(sn/3600), dk:Math.floor(sn/60)%60, sn:sn%60};
 }
-function yolFormatNum(n,dec){ return n.toFixed(dec); }
-function yolGetMesafeKM(){
-  return yolToNum(document.getElementById("yolKM").value) + yolToNum(document.getElementById("yolM").value)/1000;
-}
-function yolSetMesafeFromKM(toplamKM){
-  let km = Math.floor(toplamKM);
-  let m = Math.round((toplamKM-km)*1000);
-  if(m===1000){ m=0; km+=1; }
-  document.getElementById("yolKM").value = km;
-  document.getElementById("yolM").value = m;
-}
-function yolGetSureSaat(){
-  return yolToNum(document.getElementById("yolSaat").value) + yolToNum(document.getElementById("yolDk").value)/60 + yolToNum(document.getElementById("yolSn").value)/3600;
-}
-function yolSetSureFromSaat(toplamSaat){
-  const toplamSn = Math.round(toplamSaat*3600);
-  const h = Math.floor(toplamSn/3600), d = Math.floor((toplamSn%3600)/60), s = toplamSn%60;
-  document.getElementById("yolSaat").value = h;
-  document.getElementById("yolDk").value = d;
-  document.getElementById("yolSn").value = s;
-}
-function yolShowResult(msg){ const el=document.getElementById("yolResult"); el.textContent=msg; el.style.color="var(--title)"; }
-function yolShowError(msg){ const el=document.getElementById("yolResult"); el.textContent="⚠ "+msg; el.style.color="var(--weekend)"; }
+const parcala = (...p) => p.filter(x => x[0]).map(x => `${yaz(x[0])} ${x[1]}`).join(" ");
 
-document.getElementById("btnYolHiz").addEventListener("click", ()=>{
-  const km = yolGetMesafeKM(), sure = yolGetSureSaat();
-  if(km<=0||sure<=0){ yolShowError("Mesafe ve Süre alanlarını doldurun."); return; }
-  const hiz = km/sure;
-  document.getElementById("yolHiz").value = Math.round(hiz*100)/100;
-  yolShowResult(`Hız = ${yolFormatNum(hiz,2)} km/s (${yolFormatNum(hiz/3.6,2)} m/s)`);
-});
-document.getElementById("btnYolSure").addEventListener("click", ()=>{
-  const km = yolGetMesafeKM(), hiz = yolToNum(document.getElementById("yolHiz").value);
-  if(km<=0||hiz<=0){ yolShowError("Mesafe ve Hız alanlarını doldurun."); return; }
-  const saat = km/hiz;
-  yolSetSureFromSaat(saat);
-  const toplamSn=Math.round(saat*3600), h=Math.floor(toplamSn/3600), d=Math.floor((toplamSn%3600)/60), s=toplamSn%60;
-  yolShowResult(`Süre = ${pad2(h)}:${pad2(d)}:${pad2(s)} (sa:dk:sn)`);
-});
-document.getElementById("btnYolMesafe").addEventListener("click", ()=>{
-  const hiz = yolToNum(document.getElementById("yolHiz").value), sure = yolGetSureSaat();
-  if(hiz<=0||sure<=0){ yolShowError("Hız ve Süre alanlarını doldurun."); return; }
-  const km = hiz*sure;
-  yolSetMesafeFromKM(km);
-  yolShowResult(`Mesafe = ${yolFormatNum(km,3)} km (${yolFormatNum(km*1000,0)} m)`);
-});
-document.getElementById("btnYolTemizle").addEventListener("click", ()=>{
-  ["yolKM","yolM","yolHiz","yolSaat","yolDk","yolSn"].forEach(id=> document.getElementById(id).value="");
-  yolShowResult("İki değeri girip butona basın.");
-});
-
-let zamanTargets = {};
-try{ zamanTargets = JSON.parse(localStorage.getItem("takvim_zaman_hedefler")||"{}"); }catch(e){ zamanTargets={}; }
-function zamanSaveTargets(){ localStorage.setItem("takvim_zaman_hedefler", JSON.stringify(zamanTargets)); }
-function zamanRefreshList(){
-  const list = document.getElementById("zamanList");
-  list.innerHTML = "";
-  Object.keys(zamanTargets).forEach(name=>{
-    const o = new Option(name, name);
-    list.appendChild(o);
-  });
+const CARPAN = {
+  uzunluk:{mm:.001,cm:.01,m:1,km:1000,"inç":.0254,"fit (ft)":.3048,mil:1609.344},
+  agirlik:{mg:1e-6,g:.001,kg:1,ton:1000,"libre (lb)":.45359237,"ons (oz)":.028349523125}
+};
+const SICAKLIK = {"°C":[c=>c,c=>c],"°F":[f=>(f-32)*5/9,c=>c*9/5+32],"K":[k=>k-273.15,c=>c+273.15]};
+function birimDoldur(){
+  const t = secim("brTur"), ad = Object.keys(t==="sicaklik"?SICAKLIK:CARPAN[t]);
+  for(const id of ["brKaynak","brHedef"]) $(id).replaceChildren(...ad.map(x => new Option(x,x)));
+  $("brKaynak").value = {uzunluk:"m",agirlik:"kg",sicaklik:"°C"}[t]; $("brHedef").value = {uzunluk:"cm",agirlik:"g",sicaklik:"°F"}[t];
 }
-document.getElementById("btnZamanKaydet").addEventListener("click", ()=>{
-  const name = document.getElementById("zamanName").value.trim();
-  const dt = document.getElementById("zamanDT").value;
-  if(!name){ alert("Hedef adı boş olamaz."); return; }
-  if(!dt){ alert("Hedef tarih/saat seçin."); return; }
-  zamanTargets[name] = dt;
-  zamanSaveTargets();
-  zamanRefreshList();
-  zamanUpdateDisplay();
-});
-document.getElementById("btnZamanYukle").addEventListener("click", ()=>{
-  const list = document.getElementById("zamanList");
-  const name = list.value;
-  if(!name || !zamanTargets[name]) return;
-  document.getElementById("zamanDT").value = zamanTargets[name];
-  document.getElementById("zamanName").value = name;
-  zamanUpdateDisplay();
-});
-document.getElementById("btnZamanSil").addEventListener("click", ()=>{
-  const list = document.getElementById("zamanList");
-  const name = list.value;
-  if(!name) return;
-  delete zamanTargets[name];
-  zamanSaveTargets();
-  zamanRefreshList();
-});
-function zamanCalcBreakdown(t1,t2){
-  const toplamSn = Math.floor((t2-t1)/1000);
-  const toplamDk = Math.floor(toplamSn/60);
-  const toplamSaat = Math.floor(toplamDk/60);
-  const toplamGun = Math.floor(toplamSaat/24);
 
-  let y1=t1.getFullYear(), m1=t1.getMonth()+1, g1=t1.getDate(), h1=t1.getHours(), mi1=t1.getMinutes(), s1=t1.getSeconds();
-  let y2=t2.getFullYear(), m2=t2.getMonth()+1, g2=t2.getDate(), h2=t2.getHours(), mi2=t2.getMinutes(), s2=t2.getSeconds();
-
-  let sn = s2-s1, dk = mi2-mi1, saat = h2-h1, gun=g2-g1, ay=m2-m1, yil=y2-y1;
-  if(sn<0){ sn+=60; dk--; }
-  if(dk<0){ dk+=60; saat--; }
-  if(saat<0){ saat+=24; gun--; }
-  if(gun<0){
-    ay--;
-    const oncekiAyYil = m2===1?y2-1:y2;
-    const oncekiAy = m2===1?12:m2-1;
-    gun += calcAyGunSayisi(oncekiAyYil, oncekiAy);
+const HESAP = {
+  yuzde(){
+    const tip = $("yzTip").value;
+    $("yzXAd").textContent = tip==="zam"||tip==="indirim" ? "Tutar" : "Sayı";
+    $("yzYAd").textContent = tip==="oran" ? "Bütünü" : "Yüzde (%)";
+    if(!dolu("yzX","yzY")) return ipucu("yzSonuc","İki değeri de girin.");
+    const x = sayi($("yzX").value), y = sayi($("yzY").value);
+    if(Number.isNaN(x)||Number.isNaN(y)) return hata("yzSonuc","Değerlere yalnız sayı yazın.");
+    const X = yaz(x,6), Y = yaz(y,6);
+    if(tip==="pay") sonuc("yzSonuc",yaz(x*y/100,4),[["İşlem",`${X} × ${Y} ÷ 100`]]);
+    else if(tip==="oran"){ if(y===0) return hata("yzSonuc","Bütün sıfır olamaz."); sonuc("yzSonuc","%"+yaz(x/y*100,4),[["İşlem",`${X} ÷ ${Y} × 100`]]); }
+    else{ const f = x*y/100, art = tip==="zam"; sonuc("yzSonuc",yaz(art?x+f:x-f,4),[[art?"Zam":"İndirim",yaz(f,4)],["İşlem",`${X} ${art?"+":"−"} ${X} × ${Y} ÷ 100`]]); }
+  },
+  kdv(){
+    const o = secim("kdvOran"); $("kdvDigerAlan").hidden = o!=="diger";
+    if(!dolu("kdvTutar")) return ipucu("kdvSonuc","Tutarı girin.");
+    const t = sayi($("kdvTutar").value), r = o==="diger" ? sayi($("kdvDiger").value) : +o;
+    if(!(t>0)) return hata("kdvSonuc","Tutar sıfırdan büyük bir sayı olmalı.");
+    if(o==="diger" && !dolu("kdvDiger")) return ipucu("kdvSonuc","KDV oranını girin.");
+    if(!(r>=0)) return hata("kdvSonuc","KDV oranı sıfır ya da daha büyük bir sayı olmalı.");
+    const dahil = secim("kdvYon")==="dahil", haric = dahil ? t/(1+r/100) : t, kdv = haric*r/100;
+    sonuc("kdvSonuc",para(dahil?haric:haric+kdv),[["KDV hariç",para(haric)],[`KDV (%${yaz(r)})`,para(kdv)],["KDV dahil",para(haric+kdv)]],oge("p",{class:"aciklama"},dahil?"KDV hariç tutar":"KDV dahil tutar"));
+  },
+  bki(){
+    if(!dolu("bkiBoy","bkiKilo")) return ipucu("bkiSonuc","Boyunuzu ve kilonuzu girin.");
+    let boy = sayi($("bkiBoy").value); const kilo = sayi($("bkiKilo").value);
+    if(boy>0 && boy<3) boy *= 100; // 1,75 gibi metre yazımı
+    if(!(boy>=50&&boy<=260)) return hata("bkiSonuc","Boyu santimetre olarak girin, örneğin 175.");
+    if(!(kilo>=2&&kilo<=500)) return hata("bkiSonuc","Kiloyu kilogram olarak girin, örneğin 72,5.");
+    const m2 = (boy/100)**2, b = kilo/m2, s = b<18.5?0:b<25?1:b<30?2:3, AD = ["Zayıf","Normal","Fazla kilolu","Obez"];
+    sonuc("bkiSonuc",yaz(b,1,1),[["Sınıf",AD[s]],["Bu boy için normal aralık",`${yaz(18.5*m2,1)} – ${yaz(24.9*m2,1)} kg`]],
+      oge("div",{class:"bki-cizgi","aria-hidden":"true"},...["Zayıf","Normal","Fazla","Obez"].map((x,i) => oge("span",{class:i===s?"secili":null},x)),oge("i",{style:`left:${Math.min(b/40*100,100)}%`})));
+  },
+  birim(){
+    if(!dolu("brDeger")) return ipucu("brSonuc","Çevrilecek değeri girin.");
+    const t = secim("brTur"), x = sayi($("brDeger").value), k = $("brKaynak").value, h = $("brHedef").value;
+    if(Number.isNaN(x)) return hata("brSonuc","Değere yalnız sayı yazın.");
+    let v;
+    if(t==="sicaklik"){ const c = SICAKLIK[k][0](x); if(c<-273.15-1e-9) return hata("brSonuc","Mutlak sıfırın (−273,15 °C) altında sıcaklık olmaz."); v = SICAKLIK[h][1](c); }
+    else v = x*CARPAN[t][k]/CARPAN[t][h];
+    const kisa = b => b.replace(/ \(.*/,"");
+    sonuc("brSonuc",`${yaz(Number(v.toPrecision(10)),12)} ${kisa(h)}`,[["Çevrilen",`${yaz(x,12)} ${kisa(k)}`]]);
+  },
+  tarih(){
+    if(!dolu("trBas","trBit")) return ipucu("trSonuc","İki tarihi de seçin.");
+    let a = tarih($("trBas").value), b = tarih($("trBit").value); const ters = b<a; if(ters) [a,b] = [b,a];
+    const g = gunFarki(a,b), s = sureAyir(a,b);
+    sonuc("trSonuc",`${yaz(g)} gün`,[["Yıl, ay, gün",parcala([s.yil,"yıl"],[s.ay,"ay"],[s.gun,"gün"])||"Aynı gün"],["Hafta",parcala([Math.floor(g/7),"hafta"],[g%7,"gün"])||"0 hafta"],["İlk ve son gün dahil",`${yaz(g+1)} gün`]],
+      ters && oge("p",{class:"aciklama"},"Bitiş, başlangıçtan önce."));
+  },
+  hedef(){
+    if(!dolu("hdZaman")) return ipucu("hdSonuc","Tarih ve saati seçin.");
+    const h = new Date($("hdZaman").value), n = new Date(); n.setMilliseconds(0);
+    if(isNaN(h)) return ipucu("hdSonuc","Tarih ve saati seçin.");
+    const ileri = h>=n, [a,b] = ileri?[n,h]:[h,n], s = sureAyir(a,b), sn = Math.floor((b-a)/1000);
+    sonuc("hdSonuc",parcala([s.yil,"yıl"],[s.ay,"ay"],[s.gun,"gün"])||`${iki(s.sa)}:${iki(s.dk)}:${iki(s.sn)}`,
+      [[ileri?"Kalan saat":"Geçen saat",`${s.sa} sa ${s.dk} dk ${s.sn} sn`],["Toplam gün",yaz(Math.floor(sn/86400))],["Toplam saat",yaz(Math.floor(sn/3600))],["Toplam dakika",yaz(Math.floor(sn/60))]],
+      oge("p",{class:"aciklama"},ileri?"kaldı":"geçti"));
+  },
+  yol(){
+    const ne = secim("ylNe"), n = id => dolu(id) ? sayi($(id).value) : 0;
+    $("ylMesafe").hidden = ne==="mesafe"; $("ylHizAlan").hidden = ne==="hiz"; $("ylSure").hidden = ne==="sure";
+    const km = n("ylKm")+n("ylM")/1000, hiz = n("ylHiz"), sa = n("ylSa")+n("ylDk")/60+n("ylSn")/3600;
+    const [a,b,ipuc] = {sure:[km,hiz,"Mesafeyi ve hızı girin."],hiz:[km,sa,"Mesafeyi ve süreyi girin."],mesafe:[hiz,sa,"Hızı ve süreyi girin."]}[ne];
+    if(Number.isNaN(a)||Number.isNaN(b)) return hata("ylSonuc","Değerlere yalnız sayı yazın.");
+    if(a<0||b<0) return hata("ylSonuc","Değerler eksi olamaz.");
+    if(!a||!b) return ipucu("ylSonuc",ipuc);
+    if(ne==="sure"){ const t = Math.round(a/b*3600), S = Math.floor(t/3600), D = Math.floor(t/60)%60; sonuc("ylSonuc",parcala([S,"sa"],[D,"dk"],[t%60,"sn"])||"1 sn'den az",[["Toplam dakika",yaz(a/b*60,1)]]); }
+    else if(ne==="hiz") sonuc("ylSonuc",`${yaz(a/b)} km/sa`,[["Saniyede",`${yaz(a/b/3.6)} m`]]);
+    else sonuc("ylSonuc",`${yaz(a*b,3)} km`,[["Metre",`${yaz(a*b*1000,0)} m`]]);
   }
-  if(ay<0){ yil--; ay+=12; }
+};
+for(const olay of ["input","change"]) $("araclar").addEventListener(olay, e => {
+  if(e.target.name==="brTur") birimDoldur();
+  const f = HESAP[e.target.closest(".arac")?.dataset.arac]; if(f) f();
+});
+$("brDegis").onclick = () => { const k = $("brKaynak").value; $("brKaynak").value = $("brHedef").value; $("brHedef").value = k; HESAP.birim(); };
+$("ylTemizle").onclick = () => { for(const i of ["ylKm","ylM","ylHiz","ylSa","ylDk","ylSn"]) $(i).value = ""; HESAP.yol(); };
 
-  return {gun:gun,ay:ay,yil:yil,saat:saat,dk:dk,sn:sn,toplam_gun:toplamGun,toplam_saat:toplamSaat,toplam_dk:toplamDk,toplam_sn:toplamSn};
+/* ============ HEDEFLER ============ */
+let hedefler = depo.oku("takvim_zaman_hedefler",{});
+function hedefListe(){
+  const l = Object.entries(hedefler).sort((a,b) => a[1].localeCompare(b[1])); $("hdKayitli").hidden = !l.length;
+  $("hdListe").replaceChildren(...l.map(([ad,z]) => {
+    const d = new Date(z), g = gunFarki(new Date(),d);
+    return oge("li",{}, oge("button",{class:"ac",type:"button",onclick(){ $("hdAd").value = ad; $("hdZaman").value = z; HESAP.hedef(); }}, oge("b",{},ad),
+        oge("span",{},`${d.getDate()} ${AYLAR[d.getMonth()]} ${d.getFullYear()} ${iki(d.getHours())}:${iki(d.getMinutes())} · ${g===0?"bugün":g>0?`${yaz(g)} gün kaldı`:`${yaz(-g)} gün geçti`}`)),
+      oge("button",{class:"sade",type:"button","aria-label":`${ad} hedefini sil`,onclick(){ delete hedefler[ad]; depo.yaz("takvim_zaman_hedefler",hedefler); hedefListe();
+        bildir("Hedef silindi.",{dugme:"Geri al",is(){ hedefler[ad] = z; depo.yaz("takvim_zaman_hedefler",hedefler); hedefListe(); }}); }},"Sil"));
+  }));
 }
-function zamanFormatNum(n){
-  n = Math.round(n);
-  const neg = n<0; if(neg) n=-n;
-  return (neg?"-":"") + n.toLocaleString("tr-TR");
+$("hdKaydet").onclick = () => {
+  const ad = $("hdAd").value.trim(), z = $("hdZaman").value;
+  if(!ad){ $("hdAd").focus(); return bildir("Hedefe bir ad verin."); }
+  if(!z){ $("hdZaman").focus(); return bildir("Tarih ve saati seçin."); }
+  hedefler[ad] = z; if(depo.yaz("takvim_zaman_hedefler",hedefler)) bildir("Hedef kaydedildi.",{dugme:"Tamam"}); hedefListe();
+};
+
+/* ============ KRONOMETRE ============ */
+const kr = {bas:0, gecen:0, turlar:[]};
+const krAn = () => kr.gecen+(kr.bas?Date.now()-kr.bas:0);
+function krYaz(ms){ const c = Math.floor(ms/10), s = Math.floor(c/100), sa = Math.floor(s/3600); return `${sa?iki(sa)+":":""}${iki(Math.floor(s/60)%60)}:${iki(s%60)},${iki(c%100)}`; }
+function krCiz(){
+  const m = krYaz(krAn()); $("krEkran").textContent = m; $("krEkran").classList.toggle("uzun",m.length>8);
+  if(kr.bas) requestAnimationFrame(krCiz);
 }
-function zamanUpdateDisplay(){
-  const dtVal = document.getElementById("zamanDT").value;
-  if(!dtVal) return;
-  const target = new Date(dtVal);
-  const now = new Date();
-  let diff, header, color;
-  if(target > now){ diff = zamanCalcBreakdown(now, target); header="⏳  KALAN SÜRE"; color="#1565C0"; }
-  else if(target < now){ diff = zamanCalcBreakdown(target, now); header="✅  GEÇEN SÜRE"; color="#2E7D32"; }
-  else { document.getElementById("zamanHeader").textContent="🎯  HEDEF ZAMAN ŞU AN"; document.getElementById("zamanMain").textContent=""; document.getElementById("zamanTotal").textContent=""; return; }
+function krDugme(){ $("krBasla").textContent = kr.bas?"Durdur":kr.gecen?"Devam et":"Başlat"; $("krTur").disabled = !kr.bas; $("krSifirla").disabled = !kr.bas&&!kr.gecen; }
+$("krBasla").onclick = () => { if(kr.bas){ kr.gecen = krAn(); kr.bas = 0; } else kr.bas = Date.now(); krDugme(); krCiz(); };
+$("krTur").onclick = () => {
+  const t = krAn(), once = kr.turlar.at(-1)||0; kr.turlar.push(t);
+  $("krTurlar").prepend(oge("li",{},oge("span",{},`Tur ${kr.turlar.length}`),oge("span",{},krYaz(t-once)),oge("span",{},krYaz(t))));
+};
+$("krSifirla").onclick = () => { kr.bas = kr.gecen = 0; kr.turlar = []; $("krTurlar").replaceChildren(); krDugme(); krCiz(); };
 
-  document.getElementById("zamanHeader").textContent = header;
-  document.getElementById("zamanHeader").style.color = color;
-  document.getElementById("zamanMain").textContent =
-    `${diff.gun} gün   ${diff.ay} ay   ${diff.yil} yıl\n${diff.saat} saat   ${diff.dk} dk   ${diff.sn} sn`;
-  document.getElementById("zamanTotal").textContent =
-    `Toplam: ${zamanFormatNum(diff.toplam_gun)} gün · ${zamanFormatNum(diff.toplam_saat)} saat\n${zamanFormatNum(diff.toplam_dk)} dk · ${zamanFormatNum(diff.toplam_sn)} sn`;
+/* ============ GERİ SAYIM ============ */
+const gs = {bitis:0, kalan:0}; // bitis: çalışırken bitiş anı; kalan: duraklatılmışsa kalan ms
+const gsGirilen = () => ["gsSa","gsDk","gsSn"].reduce((t,i,n) => t+Math.max(0,Math.floor(+$(i).value||0))*[36e5,6e4,1e3][n],0);
+function gsCiz(){
+  const s = Math.ceil((gs.bitis ? Math.max(0,gs.bitis-Date.now()) : gs.kalan||gsGirilen())/1000);
+  $("gsEkran").textContent = `${iki(Math.floor(s/3600))}:${iki(Math.floor(s/60)%60)}:${iki(s%60)}`;
+  $("gsBasla").textContent = gs.bitis?"Duraklat":gs.kalan?"Devam et":"Başlat"; baslikGuncelle();
 }
-document.getElementById("zamanDT").addEventListener("change", zamanUpdateDisplay);
-setInterval(zamanUpdateDisplay, 1000);
+const gsKaydet = () => { try{ gs.bitis ? localStorage.setItem("takvim_sayac",JSON.stringify({bitis:gs.bitis,ad:$("gsAd").value})) : localStorage.removeItem("takvim_sayac"); }catch(e){} };
+function gsKontrol(){
+  if(!gs.bitis) return;
+  if(Date.now()>=gs.bitis){ gs.bitis = gs.kalan = 0; gsKaydet(); const ad = $("gsAd").value.trim(); bildir(ad?`Süre doldu: ${ad}`:"Süre doldu",{alarm:true}); }
+  gsCiz();
+}
+$("gsBasla").onclick = () => {
+  if(gs.bitis){ gs.kalan = Math.max(1,gs.bitis-Date.now()); gs.bitis = 0; }
+  else{ const ms = gs.kalan||gsGirilen(); if(!ms) return bildir("Önce bir süre girin."); gs.bitis = Date.now()+ms; gs.kalan = 0; }
+  gsKaydet(); gsCiz();
+};
+const gsSifirla = () => { gs.bitis = gs.kalan = 0; gsKaydet(); gsCiz(); };
+$("gsSifirla").onclick = gsSifirla;
+for(const i of ["gsSa","gsDk","gsSn"]) $(i).oninput = () => { if(!gs.bitis){ gs.kalan = 0; gsCiz(); } };
+$("gsHazir").append(...[5,10,15,30].map(d => oge("button",{class:"ikinci",type:"button",onclick(){ $("gsSa").value = 0; $("gsDk").value = d; $("gsSn").value = 0; gsSifirla(); }},`${d} dk`)));
 
-(function(){
-  const d = new Date(); d.setDate(d.getDate()+1);
-  const iso = `${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}T${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
-  document.getElementById("zamanDT").value = iso;
-})();
-zamanRefreshList();
-zamanUpdateDisplay();
+/* ============ TEMA ============ */
+const kok = document.documentElement;
+const temaYaz = () => { $("temaBtn").textContent = kok.dataset.tema==="koyu"?"Açık tema":"Koyu tema"; };
+$("temaBtn").onclick = () => { kok.dataset.tema = kok.dataset.tema==="koyu"?"acik":"koyu"; try{ localStorage.setItem("takvim_tema",kok.dataset.tema); }catch(e){} temaYaz(); };
 
-updateClock();
-updateVakitler();
-redrawCalendar();
-setInterval(()=>{ updateClock(); updateVakitler(); checkAlarms(); }, 1000);
+/* ============ SAAT VE BAŞLANGIÇ ============ */
+let sonSn = -1;
+function tik(){
+  const n = new Date();
+  gsKontrol();
+  if(n.getSeconds()===sonSn) return; sonSn = n.getSeconds();
+  $("saat").textContent = `${iki(n.getHours())}:${iki(n.getMinutes())}:${iki(n.getSeconds())}`;
+  const k = anahtar(n);
+  if(k!==bugun){ // gece yarısı: bugünü izleyen yaprak yeni güne döner
+    const izliyor = secili===bugun; bugun = k;
+    if(izliyor && !$("notMetin").value) gunSec(k); else{ ayCiz(); yaprakCiz(false); }
+    hedefListe();
+  }
+  vakitGuncelle(); alarmKontrol();
+  if(!$("arac-hedef").hidden) HESAP.hedef();
+}
+addEventListener("storage", e => { // aynı sayfa başka sekmede de açıksa kayıtlar eşlensin
+  if(e.key==="takvim_notlar"){ NOTLAR = depo.oku("takvim_notlar",{}); notVazgec(); notCiz(); ayCiz(); }
+  if(e.key==="takvim_zaman_hedefler"){ hedefler = depo.oku("takvim_zaman_hedefler",{}); hedefListe(); }
+});
+
+temaYaz(); ayCiz(); yaprakCiz(false); notCiz(); birimDoldur();
+$("trBas").value = bugun; $("trBit").value = `${tarih(bugun).getFullYear()+1}-01-01`;
+$("hdAd").value = "Yeni yıl"; $("hdZaman").value = `${tarih(bugun).getFullYear()+1}-01-01T00:00`;
+{ const s = depo.oku("takvim_sayac",null); if(s && s.bitis){ gs.bitis = s.bitis; $("gsAd").value = s.ad||""; } }
+Object.values(HESAP).forEach(f => f()); hedefListe(); krDugme(); gsCiz(); adrestenAc(true); tik();
+/* Arka plandaki sekmede zamanlayıcılar yavaşlatılır; işçi iş parçacığı uyarıların gecikmesini önler. */
+try{ new Worker(URL.createObjectURL(new Blob(["setInterval(()=>postMessage(0),250)"]))).onmessage = tik; }catch(e){ setInterval(tik,250); }
 </script>
 </body>
 </html>
